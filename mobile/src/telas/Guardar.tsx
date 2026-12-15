@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useAlmox } from "../loja.ts";
 import { Alerta, Botao, Cabecalho, Card, CodigoBarras, Icone, LED, Secao, Selo, Sucesso, TIPOS, cor, pl, s } from "../ui.tsx";
 import { Scanner } from "../Scanner.tsx";
@@ -19,6 +19,7 @@ export function Guardar({ voltar, devolucao }: { voltar: () => void; devolucao?:
   const [erro, setErro] = useState<unknown>(null);
   const [fim, setFim] = useState<string | null>(null);
   const [led, setLed] = useState("azul");
+  const [enderecoDigitado, setEnderecoDigitado] = useState("");
 
   const it = item ? a.item(item) : null;
   const total = (Math.floor(Number(vol)) || 0) * (Math.floor(Number(und)) || 0);
@@ -32,8 +33,22 @@ export function Guardar({ voltar, devolucao }: { voltar: () => void; devolucao?:
 
   useEffect(() => { if (atual && !fim) { a.indicarLuz(atual.endereco); setLed("azul"); } }, [atual?.endereco]);
 
-  const reiniciar = () => { setItem(null); setFeitas(0); setFixo(null); setCam(false); setErro(null); setFim(null); setVol("1"); setUnd("1"); };
+  const reiniciar = () => { setItem(null); setFeitas(0); setFixo(null); setCam(false); setErro(null); setFim(null); setVol("1"); setUnd("1"); setEnderecoDigitado(""); };
   const lerItem = (c: string) => { try { setItem(a.item(c).codigo); setErro(null); } catch (e) { setErro(e); } };
+
+  const semTraco = (x: string) => x.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const enderecoOficial = (x: string) => {
+    const digitado = semTraco(x);
+    for (const codigo of a.enderecos.keys()) if (semTraco(codigo) === digitado) return codigo;
+    return x.trim().toUpperCase();
+  };
+
+  const confirmarEnderecoDigitado = () => {
+    if (!enderecoDigitado.trim()) return;
+    lerEndereco(enderecoOficial(enderecoDigitado));
+    setEnderecoDigitado("");
+  };
+
   const lerEndereco = (c: string) => {
     if (!it || !atual) return;
     try {
@@ -110,8 +125,31 @@ export function Guardar({ voltar, devolucao }: { voltar: () => void; devolucao?:
 
             {atual && (
               <Secao icone="barcode-scan" titulo="Confirmação da Armazenagem" fundo={cor.verdeClaro}>
-                <Text style={s.texto}>Escaneie a etiqueta do endereço indicado.</Text>
+                <Text style={s.texto}>Escaneie ou digite o endereço indicado: <Text style={{ fontWeight: "800", color: cor.navy }}>{atual.endereco}</Text></Text>
                 {cam ? <Scanner onLer={lerEndereco} altura={240} /> : <Botao texto="Abrir Câmera" sub="Ler etiqueta do endereço" icone="camera" onPress={() => setCam(true)} />}
+
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10 }}>
+                  <TextInput
+                    value={enderecoDigitado}
+                    onChangeText={(v) => { setEnderecoDigitado(v.toUpperCase()); setErro(null); }}
+                    placeholder="Ex.: C1A012"
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    returnKeyType="done"
+                    onSubmitEditing={confirmarEnderecoDigitado}
+                    accessibilityLabel="Digitar endereço físico"
+                    style={[campo, { flex: 1, marginTop: 0, minHeight: 52, fontSize: 18 }]} 
+                  />
+                  <Pressable
+                    onPress={confirmarEnderecoDigitado}
+                    disabled={!enderecoDigitado.trim()}
+                    accessibilityRole="button"
+                    accessibilityLabel="Confirmar endereço digitado"
+                    style={{ minWidth: 58, minHeight: 52, borderRadius: 10, backgroundColor: cor.navy, alignItems: "center", justifyContent: "center", opacity: enderecoDigitado.trim() ? 1 : 0.45 }}
+                  >
+                    <Icone nome="check-bold" tam={28} c="#fff" />
+                  </Pressable>
+                </View>
               </Secao>
             )}
 

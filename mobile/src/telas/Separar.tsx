@@ -14,6 +14,7 @@ const CINCO_MIN = 5 * 60 * 1000;   // RN12
 export function Separar({ voltar }: { voltar: () => void }) {
   const a = useAlmox();
   const [busca, setBusca] = useState("");
+  const [buscaConfirmada, setBuscaConfirmada] = useState("");
   const [sel, setSel] = useState<{ reqId: number; passo: Passo } | null>(null);
   const [qtd, setQtd] = useState("0");
   const [endLido, setEndLido] = useState("");
@@ -36,7 +37,7 @@ export function Separar({ voltar }: { voltar: () => void }) {
     return null;
   };
 
-  const limpar = () => { setSel(null); setQtd("0"); setEndLido(""); setItemLido(""); setDigitado(""); setDica(null); setCam(false); setLed("apagado"); setErro(null); };
+  const limpar = () => { setSel(null); setQtd("0"); setEndLido(""); setItemLido(""); setDigitado(""); setDica(null); setCam(false); setLed("apagado"); setErro(null); setBuscaConfirmada(""); };
 
   const selecionar = (codigo: string) => {
     setAviso(null);
@@ -136,7 +137,7 @@ export function Separar({ voltar }: { voltar: () => void }) {
           <Text style={{ textAlign: "center", color: cor.suave }}>
             Requisição #{r.id} · {r.obra}: {faltam === 0 ? (r.status === "concluida" ? "concluída" : "encerrada (não concluída)") : `faltam ${faltam} ${faltam === 1 ? "item" : "itens"}`}
           </Text>
-          <Pressable onPress={() => { setFim(null); setBusca(""); }} accessibilityRole="button" style={[st.btn, { backgroundColor: cor.navy }]}>
+          <Pressable onPress={() => { setFim(null); setBusca(""); setBuscaConfirmada(""); }} accessibilityRole="button" style={[st.btn, { backgroundColor: cor.navy }]}>
             <Icone nome="plus-circle-outline" tam={28} c="#fff" /><Text style={[st.btnTx, { color: "#fff" }]}>NOVA SAÍDA</Text>
           </Pressable>
           <Pressable onPress={voltar} accessibilityRole="button" style={[st.btn, { borderWidth: 1.5, borderColor: "#94A3B8", backgroundColor: "#fff" }]}>
@@ -264,9 +265,19 @@ export function Separar({ voltar }: { voltar: () => void }) {
 
   // ---------- Pesquisa ----------
   const q = busca.trim().toLowerCase();
-  const achados = q.length < 1 ? [] : [...a.itens.values()]
+  const candidatos = q.length < 1 ? [] : [...a.itens.values()]
     .filter((i) => a.saldoTotal(i.codigo) > 0 && `${i.codigo} ${i.descricao}`.toLowerCase().includes(q))
-    .sort((x, y) => x.descricao.localeCompare(y.descricao, "pt-BR")).slice(0, 10);
+    .sort((x, y) => x.descricao.localeCompare(y.descricao, "pt-BR"));
+  const sugestoes = buscaConfirmada === "" ? candidatos.slice(0, 5) : [];
+  const achados = buscaConfirmada === "" ? [] : candidatos;
+
+  const confirmarBusca = () => {
+    const texto = busca.trim();
+    if (!texto) return;
+    setBuscaConfirmada(texto);
+    setErro(null);
+  };
+
   return (
     <View style={s.tela}>
       <Cabecalho titulo="Saída de Produtos" onVoltar={voltar} />
@@ -278,11 +289,41 @@ export function Separar({ voltar }: { voltar: () => void }) {
         <Text style={{ fontSize: 16, color: cor.suave, textAlign: "center", marginBottom: 8 }}>Pesquise o produto que será retirado do estoque.</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, borderWidth: 1.5, borderColor: "#3B82F6", borderRadius: 14, backgroundColor: cor.branco, paddingHorizontal: 14 }}>
           <Icone nome="magnify" tam={28} c={cor.suave} />
-          <TextInput value={busca} onChangeText={(v) => { setBusca(v); setErro(null); }} placeholder="Pesquisa de produtos" autoCorrect={false} style={{ flex: 1, fontSize: 18, minHeight: 52 }} />
+          <TextInput
+            value={busca}
+            onChangeText={(v) => { setBusca(v); setBuscaConfirmada(""); setErro(null); }}
+            placeholder="Pesquisa de produtos"
+            autoCorrect={false}
+            returnKeyType="search"
+            onSubmitEditing={confirmarBusca}
+            style={{ flex: 1, fontSize: 18, minHeight: 52 }}
+          />
+          {q.length > 0 && buscaConfirmada === "" && (
+            <Pressable onPress={confirmarBusca} accessibilityRole="button" accessibilityLabel="Confirmar pesquisa" style={{ minWidth: 54, minHeight: 44, borderRadius: 10, backgroundColor: cor.navy, alignItems: "center", justifyContent: "center" }}>
+              <Icone nome="arrow-right" tam={26} c="#fff" />
+            </Pressable>
+          )}
         </View>
         <Alerta erro={erro} />
         {aviso && <View style={[s.card, { borderColor: cor.vermelho }]}><Text style={s.texto}>{aviso}</Text></View>}
-        {q.length > 0 && achados.length === 0 && <Text style={[s.texto, { textAlign: "center" }]}>Nenhum produto com saldo encontrado.</Text>}
+
+        {q.length > 0 && buscaConfirmada === "" && sugestoes.map((i) => (
+          <Pressable
+            key={i.codigo}
+            onPress={() => { setBusca(i.descricao); setBuscaConfirmada(""); setErro(null); }}
+            accessibilityRole="button"
+            style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, minHeight: 58, borderBottomWidth: 1, borderBottomColor: cor.borda, backgroundColor: cor.branco }}
+          >
+            <Icone nome="magnify" tam={22} c={cor.suave} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 16, fontWeight: "700", color: cor.navy }}>{i.descricao}</Text>
+              <Text style={s.rotulo}>{i.codigo}</Text>
+            </View>
+            <Icone nome="chevron-right" tam={22} c={cor.suave} />
+          </Pressable>
+        ))}
+
+        {buscaConfirmada !== "" && achados.length === 0 && <Text style={[s.texto, { textAlign: "center" }]}>Nenhum produto com saldo encontrado.</Text>}
         {achados.map((i) => {
           const rq = reqDoItem(i.codigo);
           return (
@@ -297,6 +338,13 @@ export function Separar({ voltar }: { voltar: () => void }) {
             </Pressable>
           );
         })}
+        {achados.length > 5 && (
+          <Pressable onPress={confirmarBusca} accessibilityRole="button" style={[s.card, { flexDirection: "row", alignItems: "center", gap: 10 }]}>
+            <Icone nome="magnify" tam={28} c={cor.navy} />
+            <Text style={{ fontSize: 16, fontWeight: "600", color: cor.navy }}>Ver todos os {achados.length} resultados</Text>
+            <Icone nome="chevron-right" tam={26} c={cor.suave} />
+          </Pressable>
+        )}
       </ScrollView>
     </View>
   );
