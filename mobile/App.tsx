@@ -10,7 +10,6 @@ import { Localizar } from "./src/telas/Localizar.tsx";
 import { Painel } from "./src/telas/Painel.tsx";
 import { Cadastro } from "./src/telas/Cadastro.tsx";
 import { Suporte } from "./src/telas/Suporte.tsx";
-import { modoDemo } from "./src/luz.ts";
 
 type Tela = "menu" | "cadastro" | "entrada" | "devolucao" | "saida" | "itens" | "analise" | "suporte";
 const MENU: { id: Tela; titulo: string; sub: string; icone: NomeIcone; fundo: string; c: string }[] = [
@@ -45,7 +44,7 @@ export default function App() {
         {tela === "suporte" && <Suporte voltar={voltar} />}
         {tela === "menu" && (
           <View style={s.tela}>
-            <Cabecalho titulo={modoDemo ? "Modo demo" : "API conectada"} />
+            <Cabecalho />
             <ScrollView contentContainerStyle={s.corpo}>
               <Text style={{ fontSize: 28, fontWeight: "700", color: cor.navy }}>Bem-vindo(a)!</Text>
               <Text style={{ fontSize: 16, color: cor.suave, marginBottom: 4 }}>Selecione uma opção para continuar.</Text>

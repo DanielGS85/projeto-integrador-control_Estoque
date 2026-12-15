@@ -100,10 +100,10 @@ export function Guardar({ voltar, devolucao }: { voltar: () => void; devolucao?:
                     <Text style={s.texto}>Prateleira: {String(end.prateleira).padStart(2, "0")}</Text><Text style={s.texto}>Nível: {end.nivel}</Text>
                   </View>
                 </View>
-                <View style={{ gap: 8 }}>
-                  <View style={mini}><Icone nome="database" tam={26} c={cor.suave} /><View><Text style={s.rotulo}>Capacidade disponível</Text><Text style={s.titulo}>{atual.disponivel} {pl(un, atual.disponivel)}</Text></View></View>
-                  <View style={mini}><Icone nome="cube-outline" tam={26} c={cor.suave} /><View><Text style={s.rotulo}>Quantidade destinada</Text><Text style={s.titulo}>{atual.destinada} {pl(un, atual.destinada)}</Text></View></View>
-                  <View style={mini}><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: LED[led].cor }} /><View><Text style={s.rotulo}>Status do LED</Text><Text style={s.titulo}>{LED[led].nome}</Text><Text style={s.rotulo}>Aguardando confirmação</Text></View></View>
+                <View style={{ flexDirection: "row", gap: 6 }}>
+                  <View style={trio}><View style={s.linhaC}><Icone nome="database" tam={20} c={cor.suave} /><Text style={[s.rotulo, { flex: 1 }]}>Capacidade disponível</Text></View><Text style={s.titulo}>{atual.disponivel} {pl(un, atual.disponivel)}</Text></View>
+                  <View style={trio}><View style={s.linhaC}><Icone nome="cube-outline" tam={20} c={cor.suave} /><Text style={[s.rotulo, { flex: 1 }]}>Quantidade destinada</Text></View><Text style={s.titulo}>{atual.destinada} {pl(un, atual.destinada)}</Text></View>
+                  <View style={trio}><View style={s.linhaC}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: LED[led].cor }} /><Text style={[s.rotulo, { flex: 1 }]}>Status do LED</Text></View><Text style={[s.titulo, { fontSize: 15 }]}>{LED[led].nome}</Text><Text style={[s.rotulo, { fontSize: 11 }]}>{led === "verde" ? "Confirmado" : "Aguardando confirmação"}</Text></View>
                 </View>
               </Secao>
             )}
@@ -132,3 +132,4 @@ export function Guardar({ voltar, devolucao }: { voltar: () => void; devolucao?:
 }
 const campo = { minHeight: 50, borderWidth: 1, borderColor: cor.borda, borderRadius: 10, backgroundColor: "#fff", paddingHorizontal: 12, fontSize: 20, fontWeight: "700" as const, marginTop: 4 };
 const mini = { flexDirection: "row" as const, alignItems: "center" as const, gap: 10, backgroundColor: "#fff", borderRadius: 10, padding: 10 };
+const trio = { flex: 1, gap: 4, backgroundColor: "#fff", borderRadius: 10, padding: 8 };

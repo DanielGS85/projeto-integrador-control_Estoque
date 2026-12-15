@@ -11,7 +11,6 @@ Equipe: Daniel, João, Luis Felipe, Gustavo e Pedro Pais · SENAI, Técnico em D
 |---|---|
 | Curva ABC e endereçamento (`src/lib`) | feito, com testes (`npm test`: 33 testes passando) |
 | App Expo (`mobile/`): cadastro, entrada, saída, devolução, itens, análise e suporte | feito; usa **dados de demonstração em memória**, que se perdem ao fechar o app. Roda no Expo Go e no navegador |
-| Simulação do cadastro no app | feita: **Cadastro → Simular cadastro** (ver "Demonstração" abaixo) |
 | Web e API Next.js (`web/`) | feitas; rodando local ligadas ao Supabase (`/api/saude` com `"banco": true`) |
 | Banco Supabase | **criado e populado em 10/12** (schema, seed e migração da web): 6 locais, 10 endereços, 20 itens, 8 saldos, 2 requisições |
 | Publicação na Vercel | publicada em https://projeto-integrador-yvtw.vercel.app; variáveis importadas, **falta o Redeploy** para elas valerem |
@@ -66,7 +65,7 @@ Nunca coloque a chave secreta no app mobile nem no GitHub. A chave `sb_publishab
 
 ## Demonstração
 
-**Simulação do cadastro (app):** abra o app (`npx expo start`, tecla `w` para o navegador ou QR code no Expo Go) → **Cadastro → Simular cadastro**. Ele preenche um material de exemplo, cadastra, recalcula a curva ABC (posição no giro e classe), sugere o endereço da maquete, acende o LED (estante virtual na tela) e tenta cadastrar o mesmo código de novo para mostrar a trava. A cada clique entra um material diferente (classe A, B e C). Com `EXPO_PUBLIC_API_URL` no `mobile/.env`, o LED também vai para a API e a maquete.
+**Produtos (app):** os 20 itens do Anexo A já vêm cadastrados (dados mocados de `data/anexoA.json`); não é preciso cadastrar nada para testar Entrada e Saída. Etiquetas com código de barras dos 20 em `docs/etiquetas-produtos.html`.
 
 **Luz, testando de baixo para cima** (cada passo isola uma camada):
 1. **Firmware:** rode no Wokwi. As 8 posições acendem em azul uma a uma, e o Serial mostra `canal N = endereço (LEDs x a y da fita)` e depois `[MQTT] conectado, assinando noite/kemia/endereco/+/cmd`.

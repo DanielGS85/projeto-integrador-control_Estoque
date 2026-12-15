@@ -16,13 +16,16 @@ export const pl = (u: string | undefined, n: number) => { const x = u ?? "un"; r
 export const TIPOS: Record<string, string> = { prateleira: "Prateleira", rack_barras: "Rack de barras", piso: "Piso", externo_coberto: "Externo coberto" };
 
 // Respeita notch e barra de status de cada aparelho (Android e iOS) com as áreas seguras.
-export function Cabecalho({ titulo, onVoltar }: { sub?: string; titulo?: string; onVoltar?: () => void }) {
+// Protótipo: seta de voltar à esquerda, logo e o nome da tela logo abaixo de "Kemia Estoque".
+export function Cabecalho({ titulo, onVoltar }: { titulo?: string; onVoltar?: () => void }) {
   const { top } = useSafeAreaInsets();
   return (
     <View style={[s.cab, { paddingTop: top + 10 }]}>
-      {onVoltar && <Pressable onPress={onVoltar} hitSlop={14} accessibilityRole="button" accessibilityLabel="Voltar"><Icone nome="chevron-left" tam={32} c="#fff" /></Pressable>}
-      <View style={s.logo}><Icone nome="cube-outline" tam={36} c="#fff" /><Text style={s.logoTx}>Kemia Estoque</Text></View>
-      <Text style={s.cabDir}>{titulo}</Text>
+      {onVoltar && <Pressable onPress={onVoltar} hitSlop={14} accessibilityRole="button" accessibilityLabel="Voltar"><Icone nome="arrow-left" tam={30} c="#fff" /></Pressable>}
+      <View style={s.logo}>
+        <Icone nome="cube-outline" tam={onVoltar ? 40 : 48} c="#fff" />
+        <View><Text style={s.logoTx}>Kemia Estoque</Text>{!!titulo && <Text style={s.cabSub}>{titulo}</Text>}</View>
+      </View>
     </View>
   );
 }
@@ -41,9 +44,11 @@ export function Secao({ icone, titulo, fundo, children }: { icone: NomeIcone; ti
     </View>
   );
 }
-export function Selo({ classe }: { classe: string }) {
-  const bg = classe === "A" ? "#16A34A" : classe === "B" ? "#CA8A04" : "#64748B";
-  return <View style={[s.selo, { backgroundColor: bg }]}><Text style={s.seloTx}>{classe}</Text></View>;
+// Cores da classe ABC do protótipo: A verde, B amarelo, C vermelho.
+export const COR_ABC: Record<string, [string, string]> = { A: ["#15803D", "#fff"], B: ["#FBBF24", "#3F1D00"], C: ["#DC2626", "#fff"] };
+export function Selo({ classe, pequeno }: { classe: string; pequeno?: boolean }) {
+  const [bg, fg] = COR_ABC[classe] ?? ["#64748B", "#fff"];
+  return <View style={[s.selo, { backgroundColor: bg }, pequeno && { minWidth: 34, paddingVertical: 2 }]}><Text style={[s.seloTx, { color: fg }, pequeno && { fontSize: 16 }]}>{classe}</Text></View>;
 }
 export const Sucesso = ({ texto }: { texto: string }) => (
   <View style={s.sucesso}><Icone nome="check-circle" tam={30} c="#16A34A" /><Text style={s.sucessoTx}>{texto}</Text></View>
@@ -129,8 +134,8 @@ export const s = StyleSheet.create({
   corpo: { padding: 14, gap: 12, paddingBottom: 28 },
   cab: { backgroundColor: cor.navy, paddingHorizontal: 14, paddingBottom: 14, flexDirection: "row", alignItems: "center", gap: 8 },
   logo: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
-  logoTx: { color: cor.logo, fontSize: 22, fontWeight: "700" },
-  cabDir: { color: "#fff", fontSize: 14, textAlign: "right", maxWidth: 110, lineHeight: 18 },
+  logoTx: { color: cor.logo, fontSize: 26, fontWeight: "700" },
+  cabSub: { color: "#fff", fontSize: 15 },
   rodape: { backgroundColor: cor.navy, paddingVertical: 14, alignItems: "center" },
   rodapeTx: { color: "#CBD5E1", fontSize: 14 },
   card: { backgroundColor: cor.branco, borderRadius: 14, padding: 14, gap: 10, borderWidth: 1, borderColor: cor.borda },
