@@ -11,10 +11,10 @@ Equipe: Daniel, João, Luis Felipe, Gustavo e Pedro Pais · SENAI, Técnico em D
 |---|---|
 | Curva ABC e endereçamento (`src/lib`) | feito, com testes (`npm test`) |
 | App Expo (`mobile/`): cadastro, entrada, saída, devolução, itens, análise e suporte | conecta à API/Supabase quando `EXPO_PUBLIC_API_URL` está configurada; sem ela, usa a base local de demonstração |
-| API Next.js (`web/`) | backend do app Expo; mantenha publicado separadamente para acessar o Supabase |
-| Interface web Expo (`mobile/`) | publicar na Vercel como segundo projeto, com Root Directory `mobile` |
+| API Next.js (`web/`) | API e interface Expo publicadas juntas em um projeto Vercel |
+| Interface Expo (`mobile/`) | build web copiado para a aplicação Next.js; abre na página inicial da Vercel |
 | Banco Supabase | scripts preparados para dez produtos, saldos iniciais e duas requisições; aplique `supabase/migracao-estoque-demo.sql` no banco existente para carregar essa base |
-| Publicação na Vercel | API em um projeto (`web`); publique o app Expo como segundo projeto (`mobile`) |
+| Publicação na Vercel | um projeto (`web`) serve o app Expo e mantém as rotas da API |
 | Integração app → API → banco | app carrega e persiste cadastro, entrada, saída, devolução e consulta pela API/Supabase |
 | Maquete física | estante de MDF montada: 3 prateleiras, uma fita WS2812B de 60 LEDs em serpentina (14 visíveis por prateleira) |
 | Firmware ESP32 / MQTT | mantidos no repositório como protótipo, mas não usados pelo app ou pela publicação atual |
@@ -46,7 +46,7 @@ npm run dev                  # http://localhost:3000
 ```
 Confira em http://localhost:3000/api/saude: deve responder `"ok": true, "banco": true, "locais": 6`.
 
-**Publicar a interface Expo na Vercel:** crie um segundo projeto Vercel usando o mesmo repositório, com Root Directory `mobile` e Framework Preset `Other`. O arquivo `mobile/vercel.json` configura o build. Defina `EXPO_PUBLIC_API_URL` como a URL do projeto Vercel do backend (`web`).
+**Publicar o app na Vercel:** use um único projeto Vercel com Root Directory `web` e habilite **Include source files outside of the Root Directory**. O build gera a interface Expo da pasta `mobile/` e a serve junto com a API Next.js.
 
 **Variáveis de ambiente** (`web/.env.local` no computador; as mesmas em Vercel → Settings → Environment Variables):
 
@@ -67,9 +67,9 @@ Não configure MQTT: o app e o estoque não dependem dele. Nunca coloque a chave
 
 Os scripts foram testados num Postgres 18 local antes de ir para o Supabase. Eles criam dados fictícios para demonstração; não rode `schema.sql` e `seed.sql` novamente num banco já inicializado. O plano Free do Supabase pode pausar projetos após inatividade.
 
-**Publicação (Vercel):** use dois projetos Vercel do mesmo repositório: backend com Root Directory `web`; interface Expo com Root Directory `mobile` e variável `EXPO_PUBLIC_API_URL` apontando para o backend. A configuração Expo fica em `mobile/vercel.json`. Depois de alterar variáveis, faça Redeploy.
+**Publicação (Vercel):** use um projeto com Root Directory `web`; habilite arquivos fora da raiz para incluir `mobile/`. As variáveis do Supabase ficam nesse projeto. O app Expo publicado usa o mesmo domínio da API; não precisa configurar `EXPO_PUBLIC_API_URL` na Vercel.
 
-O app mobile usa o Supabase pela API quando `EXPO_PUBLIC_API_URL` aponta para a Vercel. Sem a variável, ele usa apenas a base local de demonstração.
+No Expo Go local, `EXPO_PUBLIC_API_URL` aponta para a API. Na publicação web, o app usa automaticamente o mesmo domínio e acessa a API sem uma URL extra.
 
 **Firmware:** os arquivos do ESP32 permanecem como protótipo; o app atual não depende deles nem de MQTT.
 
@@ -114,7 +114,7 @@ nível 1   [  C2-A-01-1   ]··[   C2-A-02-1   ]          canais 6, 7     (LEDs 
 - `docs/Project_Canvas_Kemia.pdf` e `docs/Estudo_de_Anterioridade.md`: Canvas do projeto e estudo de anterioridade feitos pelo grupo
 
 ## Arquitetura
-App Expo (interface) → API Next.js (regras e gravação) → Supabase (Postgres). A interface e a API são dois projetos Vercel separados; `EXPO_PUBLIC_API_URL` conecta o app à API.
+App Expo (interface web) e API Next.js → Supabase (Postgres), servidos por um único projeto Vercel.
 
 ## Decisões e mudanças de regra acordadas com o cliente
 Toda mudança em relação ao guia, como o professor pediu. Nenhuma foi aprovada pelo PCP ainda: o sistema já faz o que está na coluna "Mudança", e a aprovação é registrada em [`docs/validacao-pcp.md`](docs/validacao-pcp.md) e copiada para cá.
@@ -132,7 +132,7 @@ Toda mudança em relação ao guia, como o professor pediu. Nenhuma foi aprovada
 ## Pendências de confirmação
 - **Com o PCP** (roteiro em [`docs/validacao-pcp.md`](docs/validacao-pcp.md)): 13 perguntas, os 5 critérios do fluxo principal (padrão de endereço, tipos de armazenagem, guarda, separação, devolução), locais dos contêineres, indicador oficial (68% x 25%) e as mudanças M1 a M7.
 - **Com o professor:** data (15 ou 16/12) e se a pré-banca (resumo, pitch, banner, SAGA) vale para a turma da noite.
-- **Técnicas:** aplicar a migração de dez itens no Supabase; Redeploy na Vercel com as variáveis; apontar `EXPO_PUBLIC_API_URL` para a Vercel; validar entrada, saída, restauração e luz ponta a ponta.
+- **Técnicas:** aplicar a migração de dez itens no Supabase; configurar as três variáveis no único projeto Vercel; validar entrada, saída e restauração.
 
 
 bd-pw ProjetoKemiaEstoque

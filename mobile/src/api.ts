@@ -1,4 +1,7 @@
-export const API_URL = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "";
+import { Platform } from "react-native";
+
+const apiConfigurada = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "";
+export const API_URL = apiConfigurada || (Platform.OS === "web" && typeof window !== "undefined" ? window.location.origin : "");
 export const API_ATIVA = API_URL.length > 0;
 
 export async function chamarApi<T>(rota: string, corpo?: unknown, headers: Record<string, string> = {}): Promise<T> {

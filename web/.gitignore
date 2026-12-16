@@ -5,3 +5,7 @@ node_modules/
 .vercel
 next-env.d.ts
 *.tsbuildinfo
+public/expo/
+public/_expo/
+public/assets/
+public/metadata.json

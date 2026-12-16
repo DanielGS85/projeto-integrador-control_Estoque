@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run build:expo && next build",
+    "build:expo": "npm --prefix ../mobile ci && npm --prefix ../mobile run build:web && node scripts/copy-expo-web.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit"
   },

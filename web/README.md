@@ -23,24 +23,22 @@ Confira `http://localhost:3000/api/saude`: deve responder `{"ok":true,"banco":tr
 4. O catálogo contém cimento (saco de 50 kg), argamassa (saco de 20 kg), tinta (lata de 3,6 L) e sete itens do Anexo A.
 5. Em **Project Settings → API**, copie a Project URL e a chave secreta de servidor (service role/secret key).
 
-## Publicar o backend na Vercel
-Mantenha este projeto Vercel com **Root Directory** `web`. Ele hospeda a API do Expo; não troque por `mobile`.
+## Publicar tudo na Vercel (um projeto)
+Importe o repositório e configure **Root Directory** `web`, framework **Next.js**.
+Em **Settings → General**, habilite **Include source files outside of the Root Directory** para o build acessar `mobile/`.
+O comando `npm run build` exporta o Expo para web, copia os arquivos estáticos e compila Next.js com a API. A página inicial abre o app Expo; as rotas `/api/*` continuam no mesmo domínio.
+
 Em **Environment Variables**, configure:
    - `NEXT_PUBLIC_SUPABASE_URL`: Project URL do novo Supabase.
    - `SUPABASE_SERVICE_ROLE_KEY`: chave secreta do novo Supabase. Mantenha-a apenas no servidor; não use a chave publishable/anon.
    - `SUPPORT_RESET_TOKEN`: token aleatório longo para autorizar Suporte → Restaurar.
-Faça o deploy e teste `https://SEU-BACKEND.vercel.app/api/saude`; a resposta deve incluir `{"ok":true,"banco":true,"locais":6}`.
+Não configure MQTT. O app Expo publicado usa o mesmo domínio da API; não precisa de `EXPO_PUBLIC_API_URL` na Vercel.
 
-Depois de criar ou mudar variáveis, faça um novo deploy para elas entrarem em vigor. Nunca coloque a chave secreta no GitHub, no app mobile ou em documentação.
+Faça o deploy e teste `https://SEU-PROJETO.vercel.app/api/saude`; a resposta deve incluir `{"ok":true,"banco":true,"locais":6}`. Acesse `https://SEU-PROJETO.vercel.app` para abrir o app.
 
-## Publicar o app Expo na Vercel
-Crie **um segundo projeto Vercel**, importando o mesmo repositório:
-1. Defina **Root Directory** como `mobile` e **Framework Preset** como `Other`.
-2. `mobile/vercel.json` configura o build (`npm run build:web`) e a pasta de saída (`dist`).
-3. Configure `EXPO_PUBLIC_API_URL` com a URL do backend Vercel (sem `/api` no final).
-4. Faça o deploy. O domínio desse segundo projeto abre a interface do app Expo.
+Depois de criar ou mudar variáveis, faça Redeploy. Nunca coloque a chave secreta no GitHub, no app mobile ou em documentação.
 
-Localmente, `mobile/.env` também pode conter `EXPO_PUBLIC_API_URL=https://SEU-BACKEND.vercel.app`. Sem essa variável, o Expo usa os dados locais de demonstração.
+Para executar o Expo Go localmente conectado ao backend publicado, defina `EXPO_PUBLIC_API_URL=https://SEU-PROJETO.vercel.app` em `mobile/.env`. Sem essa variável, o Expo local usa a demonstração local.
 O endpoint de restauração exige `SUPPORT_RESET_TOKEN`; o operador o informa na tela Suporte. Não coloque esse token no app nem no Git.
 As entradas permitem informar vários volumes, com até 100 unidades em cada volume; o saldo no banco é mantido em unidades físicas.
 
