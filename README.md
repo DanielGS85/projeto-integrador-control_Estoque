@@ -50,16 +50,26 @@ Confira em http://localhost:3000/api/saude: deve responder `"ok": true, "banco":
 
 | Variável | Valor | Onde pegar |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | `https://cwxjfhunqnztrvjwukis.supabase.co` | Supabase → Connect |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL do projeto Supabase usado pela implantação | Supabase → Project Settings → API |
 | `SUPABASE_SERVICE_ROLE_KEY` | chave `sb_secret_...` (**secreta**, só no servidor) | Supabase → Project Settings → API Keys → Secret keys |
 | `MQTT_URL` | `mqtt://broker.emqx.io:1883` | mesmo broker do firmware |
 | `MQTT_TOPIC_BASE` | `noite/kemia` | |
 
 Nunca coloque a chave secreta no app mobile nem no GitHub. A chave `sb_publishable_...` não serve para a API: o RLS bloqueia tudo para ela.
 
-**Banco (Supabase):** já criado. Para recriar em outro projeto, rode no **SQL Editor** do site, nesta ordem, `supabase/schema.sql`, `seed.sql` e `migracao-web.sql` (o arquivo inteiro de cada vez). Banco criado com o seed antigo (endereços `C1-A-03-1`, `C1-A-04-4`, `C2-A-0x-2`): rode `supabase/migracao-maquete.sql` uma vez. Os scripts foram testados num Postgres 18 local antes de ir para o Supabase. O plano Free pausa o projeto após 7 dias sem uso: abram o painel na véspera da apresentação.
+**Criar outro banco Supabase com dados de demonstração:**
+1. No Supabase, crie um projeto novo e aguarde o banco ficar disponível.
+2. No **SQL Editor**, execute o conteúdo completo destes arquivos, um por vez e nesta ordem: `supabase/schema.sql`, `supabase/seed.sql` e `supabase/migracao-web.sql`.
+3. O seed insere os 20 produtos fictícios, locais e endereços. A migração web acrescenta saldos e duas requisições de demonstração. Para um projeto novo, **não** rode `supabase/migracao-maquete.sql`: o seed atual já usa os endereços da maquete atual.
+4. Em **Project Settings → API**, copie a URL do projeto e a chave secreta de servidor (service role). Não compartilhe nem salve essa chave no GitHub.
+5. Na Vercel, configure `NEXT_PUBLIC_SUPABASE_URL` com a URL do projeto novo e `SUPABASE_SERVICE_ROLE_KEY` com a chave secreta dele; configure também `MQTT_URL` e `MQTT_TOPIC_BASE` conforme a tabela acima.
+6. Faça um deploy novo e abra `https://SEU-NOVO-PROJETO.vercel.app/api/saude`. O esperado é `"ok": true`, `"banco": true` e `"locais": 6`.
 
-**Publicação (Vercel):** o projeto usa a pasta `web` como raiz. Depois de criar ou mudar variáveis, é preciso um deploy novo: Deployments → ⋯ na linha do deploy → **Redeploy** (sem o cache do build). Detalhes e rotas da API em [`web/README.md`](web/README.md).
+Os scripts foram testados num Postgres 18 local antes de ir para o Supabase. Eles criam dados fictícios para demonstração; não rode `schema.sql` e `seed.sql` novamente num banco já inicializado. O plano Free do Supabase pode pausar projetos após inatividade.
+
+**Publicação (Vercel):** o projeto usa a pasta `web` como raiz. Ao criar outro projeto na Vercel, importe este repositório, selecione `web` como **Root Directory**, adicione as variáveis de ambiente do banco novo e faça o deploy. Depois que a Vercel gerar o domínio, substitua `SEU-NOVO-PROJETO.vercel.app` acima pelo link real e registre-o aqui. O link atual é https://projeto-integrador-yvtw.vercel.app. Depois de criar ou mudar variáveis, faça um deploy novo em **Deployments → ⋯ → Redeploy**. Passos detalhados em [`web/README.md`](web/README.md).
+
+O app mobile usa dados de demonstração em memória e roda pelo Expo Go sem banco, mas esses dados se perdem ao fechar o app. A Vercel publica a web/API em `web/`; para testar as operações da web, ela precisa do Supabase configurado e populado pelos scripts acima.
 
 **Firmware:** abra `firmware/kemia_led/kemia_led.ino` na Arduino IDE ou no Wokwi (bibliotecas PubSubClient, ArduinoJson e Adafruit NeoPixel). No Wokwi, use o `diagram.json` da mesma pasta (fita de 60 LEDs) e a rede `Wokwi-GUEST`. Na bancada, preencha o Wi-Fi (não envie a senha ao GitHub) e troque `WIFI_CANAL` para 0. O broker (`MQTT_HOST`) tem que ser o mesmo do `MQTT_URL` da API.
 

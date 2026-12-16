@@ -12,19 +12,26 @@ npm run dev                    # http://localhost:3000
 ```
 Confira `http://localhost:3000/api/saude`: deve responder `{"ok":true,"banco":true,...}`.
 
-## Banco (Supabase), na ordem, no SQL Editor
-1. `supabase/schema.sql`
-2. `supabase/seed.sql`
-3. `supabase/migracao-web.sql` (tabelas extras, segurança RLS, saldo inicial e 2 requisições de demonstração)
+## Criar um Supabase novo para demonstração
+1. Crie um projeto no Supabase e espere o banco ficar disponível.
+2. No **SQL Editor**, execute o conteúdo de cada arquivo inteiro, nesta ordem:
+   - `supabase/schema.sql` (tabelas e regras do banco)
+   - `supabase/seed.sql` (dados fictícios: 20 produtos, locais e endereços)
+   - `supabase/migracao-web.sql` (segurança RLS, saldos iniciais e duas requisições de demonstração)
+3. Use esses scripts apenas num projeto vazio. O seed já inclui os endereços atuais da maquete; não rode `supabase/migracao-maquete.sql` num banco novo.
+4. Em **Project Settings → API**, copie a Project URL e a chave secreta de servidor (service role/secret key).
 
-Chaves: Supabase > Project Settings > API. `NEXT_PUBLIC_SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`.
-A service role fica só no servidor (Vercel). Com RLS ligado e sem políticas, a chave anon não acessa nada.
+## Publicar na Vercel usando esse banco
+1. Em vercel.com, escolha **Add New → Project** e importe o repositório.
+2. Defina **Root Directory** como `web` e confira a branch que será publicada.
+3. Em **Environment Variables**, configure:
+   - `NEXT_PUBLIC_SUPABASE_URL`: Project URL do novo Supabase.
+   - `SUPABASE_SERVICE_ROLE_KEY`: chave secreta do novo Supabase. Mantenha-a apenas no servidor; não use a chave publishable/anon.
+   - `MQTT_URL` e `MQTT_TOPIC_BASE`: valores mostrados em `web/.env.example` (MQTT é para a função de luz).
+4. Faça o deploy. Depois, use o domínio que a Vercel gerar e teste `https://SEU-PROJETO.vercel.app/api/saude`; a resposta deve incluir `{"ok":true,"banco":true,"locais":6}`.
+5. Cadastre o domínio gerado no README principal como link da nova publicação. O domínio só fica conhecido depois de criar o projeto e concluir o primeiro deploy.
 
-## Publicar na Vercel
-1. vercel.com > Add New > Project > importe o repositório.
-2. **Root Directory: `web`**. Framework: Next.js (detectado sozinho).
-3. Environment Variables: as do `.env.example`.
-4. Deploy. Depois abra `https://SEU-PROJETO.vercel.app/api/saude`.
+Depois de criar ou mudar variáveis, faça um novo deploy para elas entrarem em vigor. Nunca coloque a chave secreta no GitHub, no app mobile ou em documentação.
 
 No app mobile, aponte `EXPO_PUBLIC_API_URL=https://SEU-PROJETO.vercel.app` (em `mobile/.env`) para a luz sair pela API.
 

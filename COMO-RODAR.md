@@ -40,8 +40,10 @@ Pronto: o Kemia Estoque abre no celular.
 | Problema | O que fazer |
 |---|---|
 | Fica carregando e não abre | O celular e o PC não estão no mesmo Wi-Fi, ou a rede bloqueia. Ligue o PC no **roteador do celular** e leia o QR code de novo |
-| A rede da escola não deixa conectar | No PC, pare com **Ctrl+C** e rode `npx expo start --tunnel` (na primeira vez ele pede para instalar um complemento: responda **Y**) |
+| A rede da escola não deixa conectar | Rode `npx expo start --tunnel` (na primeira vez, se pedir para instalar um complemento, responda **Y**) |
+| `ngrok tunnel took too long to connect` | O ngrok não conseguiu estabelecer o túnel. Pare com **Ctrl+C**, desligue temporariamente a VPN e tente novamente. Se persistir, teste outra conexão à internet, como um hotspot; a rede atual pode estar bloqueando o ngrok. |
 | "Incompatible with this version of Expo Go" | O Expo Go não é do SDK 54. Veja o passo 1 |
+| `npm error could not determine executable to run` após `npm exec eas login` | Esse comando tenta executar o pacote `eas`, que não é o EAS CLI. Para abrir no Expo Go, entre em `mobile` e rode `npm run start` (no PowerShell, use `npm.cmd run start`); não precisa fazer login no EAS. |
 | Mudou o código e o celular não atualizou | No Expo Go, sacuda o celular e toque em **Reload** |
 
 ## Para testar
