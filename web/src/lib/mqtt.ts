@@ -3,16 +3,17 @@
 import mqtt from "mqtt";
 import type { ComandoLuz } from "./almox.ts";
 
-const BASE = process.env.MQTT_TOPIC_BASE ?? "noite/kemia";
-
 export async function publicarLuz(comandos: ComandoLuz[]): Promise<{ enviados: number; erro?: string }> {
+  const url = process.env.MQTT_URL;
+  if (!url) return { enviados: 0 };
+  const base = process.env.MQTT_TOPIC_BASE ?? "noite/kemia";
   const validos = comandos.filter((c) => c.canal >= 0);      // endereço sem LED na maquete não manda nada
   if (validos.length === 0) return { enviados: 0 };
   try {
-    const cliente = await mqtt.connectAsync(process.env.MQTT_URL ?? "mqtt://broker.hivemq.com:1883", { connectTimeout: 5000 });
+    const cliente = await mqtt.connectAsync(url, { connectTimeout: 5000 });
     try {
       for (const c of validos) {
-        await cliente.publishAsync(`${BASE}/endereco/${c.endereco}/cmd`, JSON.stringify({ cor: c.cor, modo: c.modo, timeout_s: c.timeout_s, canal: c.canal }));
+        await cliente.publishAsync(`${base}/endereco/${c.endereco}/cmd`, JSON.stringify({ cor: c.cor, modo: c.modo, timeout_s: c.timeout_s, canal: c.canal }));
       }
     } finally {
       await cliente.endAsync();
