@@ -7,6 +7,7 @@ export const GET = rota(async () => {
   const config = {
     supabaseUrl: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
     supabaseServiceRole: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+    suporteRestauracao: !!process.env.SUPPORT_RESET_TOKEN,
     mqttUrl: process.env.MQTT_URL ?? "(padrão) mqtt://broker.hivemq.com:1883",
     mqttTopicBase: process.env.MQTT_TOPIC_BASE ?? "(padrão) noite/kemia",
   };

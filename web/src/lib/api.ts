@@ -22,9 +22,11 @@ export function texto(c: Record<string, unknown>, campo: string): string {
   if (typeof v !== "string" || !v.trim()) throw new ErroEntrada(`Campo "${campo}" é obrigatório.`);
   return v.trim();
 }
-export function numero(c: Record<string, unknown>, campo: string, { inteiro = false, minimo = 0 } = {}): number {
+export function numero(c: Record<string, unknown>, campo: string, { inteiro = false, minimo = 0, maximo = Number.POSITIVE_INFINITY } = {}): number {
   const v = Number(c[campo]);
-  if (!Number.isFinite(v) || v <= minimo || (inteiro && !Number.isInteger(v))) throw new ErroEntrada(`Campo "${campo}" deve ser um número ${inteiro ? "inteiro " : ""}maior que ${minimo}.`);
+  if (!Number.isFinite(v) || v <= minimo || v > maximo || (inteiro && !Number.isInteger(v))) {
+    throw new ErroEntrada(`Campo "${campo}" deve ser um número ${inteiro ? "inteiro " : ""}maior que ${minimo}${Number.isFinite(maximo) ? ` e no máximo ${maximo}` : ""}.`);
+  }
   return v;
 }
 export const idDe = (v: string) => {

@@ -3,7 +3,7 @@ import type { Almox } from "./almox.ts";
 
 export function itensComSaldo(a: Almox) {
   return [...a.itens.values()].map((i) => ({
-    codigo: i.codigo, descricao: i.descricao, unidade: i.unidade ?? "un", tipo: i.tipo, valor: i.valor, consumo: i.consumo, req: i.req,
+    codigo: i.codigo, descricao: i.descricao, unidade: i.unidade ?? "un", pesoKg: i.pesoKg ?? null, tipo: i.tipo, valor: i.valor, consumo: i.consumo, req: i.req,
     classeGiro: i.classeGiro, classeValor: i.classeValor, local: i.local, erp: i.erp, fisico: i.fisico,
     saldo: a.saldoTotal(i.codigo),
     enderecos: a.saldos.filter((s) => s.item === i.codigo && s.quantidade > 0).map((s) => ({ endereco: s.endereco, quantidade: s.quantidade })),

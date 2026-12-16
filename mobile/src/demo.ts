@@ -12,6 +12,7 @@ export const ENDERECOS_MAQUETE: EnderecoDef[] = [
   { codigo: "C2-A-01-1", tipo: "rack_barras", capacidade: 200, distanciaSaidaM: 6, nivel: 1, canal: 6 },
   { codigo: "C2-A-02-1", tipo: "rack_barras", capacidade: 200, distanciaSaidaM: 12, nivel: 1, canal: 7 },
   { codigo: "FAB-A-01-1", tipo: "piso", capacidade: 10, distanciaSaidaM: 20, nivel: 1, canal: -1 },
+  { codigo: "FAB-A-02-1", tipo: "piso", capacidade: 10, distanciaSaidaM: 24, nivel: 1, canal: -1 },
   { codigo: "PAT-A-01-1", tipo: "externo_coberto", capacidade: 2000, distanciaSaidaM: 30, nivel: 1, canal: -1 },
 ];
 
@@ -21,8 +22,8 @@ export function criarDemo(itens: ItemDef[], onLuz: (c: ComandoLuz) => void = () 
   const t = agora();
   const s = (item: string, endereco: string, quantidade: number, horasAtras: number): Saldo => ({ item, endereco, quantidade, entradaEm: t - horasAtras * h });
   a.semear([
-    s("MT-0115", "C1-A-02-2", 258, 72),   // entrada mais antiga (FIFO sai daqui primeiro)
-    s("MT-0115", "C1-A-02-3", 40, 10),    // mesmo item em 2 endereços (RN07 permite)
+    s("MT-0115", "C1-A-02-2", 258, 72),
+    s("MT-0115", "C1-A-02-3", 40, 10),
     s("MT-0263", "C1-A-01-2", 400, 50),
     s("MT-0271", "C1-A-01-3", 162, 40),
     s("MT-0101", "C2-A-01-1", 104, 30),
@@ -38,12 +39,31 @@ export function criarDemo(itens: ItemDef[], onLuz: (c: ComandoLuz) => void = () 
   return a;
 }
 
+export function criarDemoEstoque(itens: ItemDef[], onLuz: (c: ComandoLuz) => void = () => {}, agora: () => number = Date.now): Almox {
+  const a = new Almox(itens, ENDERECOS_MAQUETE, onLuz, agora);
+  const t = agora();
+  const s = (item: string, endereco: string, quantidade: number, horasAtras: number): Saldo => ({ item, endereco, quantidade, entradaEm: t - horasAtras * h });
+  a.semear([
+    s("MT-0301", "FAB-A-01-1", 2, 48), s("MT-0302", "FAB-A-02-1", 2, 44),
+    s("MT-0288", "C1-A-01-3", 1, 40), s("MT-0115", "C1-A-02-3", 2, 36),
+    s("MT-0177", "C1-A-03-3", 1, 32), s("MT-0263", "C1-A-01-2", 10, 28),
+    s("MT-0250", "C1-A-02-2", 1, 24), s("MT-0101", "C2-A-01-1", 1, 20),
+    s("MT-0161", "C2-A-02-1", 2, 16), s("MT-0190", "PAT-A-01-1", 1, 12),
+  ]);
+  a.novaRequisicao("Obra Demonstração - Centro", [{ item: "MT-0301", quantidade: 1 }, { item: "MT-0288", quantidade: 1 }]);
+  a.novaRequisicao("Obra Demonstração - Norte", [{ item: "MT-0302", quantidade: 1 }, { item: "MT-0115", quantidade: 1 }]);
+  return a;
+}
+
 // Unidade de medida por item (do Anexo A) e peso por unidade só onde a unidade já é o próprio peso.
 const UNIDADES: Record<string, string> = {
-  "MT-0101": "barra", "MT-0102": "barra", "MT-0115": "peça", "MT-0120": "peça", "MT-0134": "un", "MT-0140": "un",
+  "MT-0101": "barra", "MT-0102": "barra", "MT-0115": "peça", "MT-0120": "peça",   "MT-0134": "un", "MT-0140": "un",
   "MT-0155": "chapa", "MT-0161": "barra", "MT-0177": "kg", "MT-0182": "rolo", "MT-0190": "m²", "MT-0203": "un",
-  "MT-0215": "metro", "MT-0221": "un", "MT-0230": "un", "MT-0244": "un", "MT-0250": "un", "MT-0263": "un",
-  "MT-0271": "metro", "MT-0288": "galão",
+  "MT-0215": "metro", "MT-0221": "un", "MT-0230": "un", "MT-0244": "un",   "MT-0250": "un", "MT-0263": "un",
+  "MT-0271": "metro", "MT-0288": "lata", "MT-0301": "saco", "MT-0302": "saco",
 };
 export const enriquecer = (itens: ItemDef[]): ItemDef[] =>
-  itens.map((i) => ({ ...i, unidade: i.unidade ?? UNIDADES[i.codigo] ?? "un", pesoKg: i.pesoKg ?? (UNIDADES[i.codigo] === "kg" ? 1 : undefined) }));
+  itens.map((i) => ({
+    ...i, unidade: i.unidade ?? UNIDADES[i.codigo] ?? "un",
+    pesoKg: i.pesoKg ?? (i.codigo === "MT-0301" ? 50 : i.codigo === "MT-0302" ? 20 : UNIDADES[i.codigo] === "kg" ? 1 : undefined),
+  }));

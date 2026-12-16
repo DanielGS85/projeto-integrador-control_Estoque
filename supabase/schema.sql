@@ -26,6 +26,7 @@ create table item (
   codigo text unique not null,     -- MT-xxxx (é o que vai na etiqueta do item)
   descricao text not null,
   unidade text,
+  peso_kg numeric check (peso_kg is null or peso_kg > 0),
   tipo_armazenagem text not null check (tipo_armazenagem in ('prateleira','rack_barras','piso','externo_coberto')),
   valor_unitario numeric not null,
   consumo_anual numeric not null,

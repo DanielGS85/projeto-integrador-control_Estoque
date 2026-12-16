@@ -4,6 +4,8 @@ import { useAlmox } from "../loja.ts";
 import { Alerta, Botao, Cabecalho, Card, Rotulo, s, cor } from "../ui.tsx";
 import { Scanner } from "../Scanner.tsx";
 import { Guardar } from "./Guardar.tsx";
+import { API_ATIVA, chamarApi } from "../api.ts";
+import { sincronizarBanco } from "../loja.ts";
 
 // UC07 / RN10: devolução SEMPRE ligada a uma requisição. Sem origem -> "devolução pendente" e não volta ao saldo.
 export function Devolver({ voltar }: { voltar: () => void }) {
@@ -51,7 +53,16 @@ export function Devolver({ voltar }: { voltar: () => void }) {
             </View>
             {reqId !== null
               ? <Botao texto="Guardar devolução" onPress={() => setGuardando(true)} />
-              : <Botao texto="Sem requisição: marcar pendente" tipo="perigo" onPress={() => { a.registrarPendente(item, qtd); setAviso(`RN10 · ${qtd} un de ${item} ficam em "devolução pendente" e não voltam ao saldo até vincular a requisição.`); setItem(null); }} />}
+              : <Botao texto="Sem requisição: marcar pendente" tipo="perigo" onPress={async () => {
+                try {
+                  if (API_ATIVA) {
+                    await chamarApi("/api/devolucao", { acao: "pendente", item, quantidade: qtd });
+                    await sincronizarBanco();
+                  } else a.registrarPendente(item, qtd);
+                  setAviso(`RN10 · ${qtd} un de ${item} ficam em "devolução pendente" e não voltam ao saldo até vincular a requisição.`);
+                  setItem(null); setErro(null);
+                } catch (e) { setErro(e); }
+              }} />}
           </Card>
         )}
       </ScrollView>

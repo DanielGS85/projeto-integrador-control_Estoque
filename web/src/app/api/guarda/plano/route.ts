@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 export const POST = rota(async (req: Request) => {
   const c = await corpo(req);
   const item = texto(c, "item").toUpperCase(), quantidade = numero(c, "quantidade");
+  numero(c, "unidadesPorVolume", { inteiro: true, maximo: 100 });
   const { resultado, mqtt } = await executar(req, (a) => {
     const plano = a.planoGuarda(item, quantidade);
     a.indicarLuz(plano[0].endereco);

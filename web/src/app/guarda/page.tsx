@@ -10,17 +10,19 @@ interface Passo { endereco: string; disponivel: number; destinada: number }
 export default function Guarda() {
   const { dados: itens, erro, recarregar } = useApi<ItemVista[]>("/api/itens");
   const [item, setItem] = useState("");
-  const [qtd, setQtd] = useState("1");
+  const [volumes, setVolumes] = useState("1");
+  const [unidadesPorVolume, setUnidadesPorVolume] = useState("1");
   const [plano, setPlano] = useState<Passo[] | null>(null);
   const [atual, setAtual] = useState(0);
   const [lido, setLido] = useState("");
   const [msg, setMsg] = useState<{ erro?: string; ok?: string }>({});
   const [luz, setLuz] = useState<string | null>(null);
+  const quantidade = (Math.floor(Number(volumes)) || 0) * (Math.floor(Number(unidadesPorVolume)) || 0);
 
   async function sugerir(e: React.FormEvent) {
     e.preventDefault(); setMsg({}); setPlano(null);
     try {
-      const r = await api<{ plano: Passo[]; luzEnviada: boolean; erroLuz: string | null }>("/api/guarda/plano", { item, quantidade: Number(qtd) });
+      const r = await api<{ plano: Passo[]; luzEnviada: boolean; erroLuz: string | null }>("/api/guarda/plano", { item, quantidade, unidadesPorVolume: Number(unidadesPorVolume) });
       setPlano(r.plano); setAtual(0); setLido("");
       setLuz(r.luzEnviada ? "LED azul piscando no endereço." : r.erroLuz ? `LED não acendeu (${r.erroLuz}). A guarda continua valendo.` : null);
     } catch (er) { setMsg({ erro: mensagem(er) }); }
@@ -29,7 +31,7 @@ export default function Guarda() {
     e.preventDefault(); if (!plano) return;
     const p = plano[atual]; setMsg({});
     try {
-      await api("/api/guarda", { item, quantidade: p.destinada, indicado: p.endereco, lido });
+      await api("/api/guarda", { item, quantidade: p.destinada, unidadesPorVolume: Number(unidadesPorVolume), indicado: p.endereco, lido });
       setLido("");
       if (atual + 1 < plano.length) { setAtual(atual + 1); setMsg({ ok: `${p.destinada} un guardadas em ${p.endereco}. Siga para o próximo endereço.` }); }
       else { setPlano(null); setMsg({ ok: `Entrada concluída: ${p.destinada} un em ${p.endereco} (LED verde).` }); }
@@ -50,7 +52,9 @@ export default function Guarda() {
                 <option value="">Selecione…</option>
                 {(itens ?? []).map((i) => <option key={i.codigo} value={i.codigo}>{i.codigo} · {i.descricao} (giro {i.classeGiro})</option>)}
               </select></div>
-            <div><label>Quantidade</label><input required inputMode="numeric" value={qtd} onChange={(e) => setQtd(e.target.value)} /></div>
+            <div><label>Volumes</label><input required min="1" step="1" type="number" value={volumes} onChange={(e) => setVolumes(e.target.value)} /></div>
+            <div><label>Unidades por volume (máx. 100)</label><input required min="1" max="100" step="1" type="number" value={unidadesPorVolume} onChange={(e) => setUnidadesPorVolume(e.target.value)} /></div>
+            <div><label>Total de unidades</label><input readOnly value={quantidade} /></div>
             <div><button type="submit">Sugerir endereço</button></div>
           </div>
         </form>

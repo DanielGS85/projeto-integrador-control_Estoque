@@ -11,14 +11,15 @@ export function Localizar({ voltar }: { voltar: () => void }) {
   const [aceso, setAceso] = useState<string | null>(null);
 
   const q = busca.trim().toLowerCase();
-  const linhas = a.saldos
-    .filter((x) => x.quantidade > 0)
-    .map((x) => ({ ...x, it: a.item(x.item) }))
+  const linhas = [...a.itens.values()].flatMap((it) => {
+    const saldos = a.saldos.filter((x) => x.item === it.codigo && x.quantidade > 0);
+    return saldos.length ? saldos.map((x) => ({ ...x, it })) : [{ item: it.codigo, endereco: "", quantidade: 0, entradaEm: 0, it }];
+  })
     .filter((x) => `${x.it.descricao} ${x.item} ${x.endereco}`.toLowerCase().includes(q))
     .sort((x, y) => x.it.descricao.localeCompare(y.it.descricao, "pt-BR") || x.entradaEm - y.entradaEm);
   const resumo = [
-    { n: new Set(linhas.map((x) => x.item)).size, t: "Produtos", i: "cube-outline" as const },
-    { n: new Set(linhas.map((x) => x.endereco)).size, t: "Endereços Utilizados", i: "map-marker-outline" as const },
+    { n: a.itens.size, t: "Produtos cadastrados", i: "cube-outline" as const },
+    { n: new Set(linhas.map((x) => x.endereco).filter(Boolean)).size, t: "Endereços Utilizados", i: "map-marker-outline" as const },
     { n: linhas.reduce((soma, x) => soma + x.quantidade, 0), t: "Unidades em Estoque", i: "cube-scan" as const },
   ];
 
@@ -46,11 +47,13 @@ export function Localizar({ voltar }: { voltar: () => void }) {
               <Text style={s.rotulo}>Unidade: {x.it.unidade ?? "un"}</Text>
               <Text style={s.rotulo}>Armazenagem: {TIPOS[x.it.tipo] ?? x.it.tipo}</Text>
             </View>
-            <Pressable onPress={() => { a.acenderLuz(x.endereco); setAceso(x.endereco); }} accessibilityRole="button" accessibilityLabel={`Acender LED de ${x.endereco}`}
-              style={{ flex: 1.1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: aceso === x.endereco ? "#BFDBFE" : "#DBEAFE", borderRadius: 10, paddingVertical: 8, paddingHorizontal: 4 }}>
-              <Icone nome="map-marker" tam={18} c="#1D4ED8" />
-              <Text style={{ fontSize: 13, fontWeight: "700", color: cor.navy }}>{x.endereco}</Text>
-            </Pressable>
+            {x.endereco
+              ? <Pressable onPress={() => { a.acenderLuz(x.endereco); setAceso(x.endereco); }} accessibilityRole="button" accessibilityLabel={`Acender LED de ${x.endereco}`}
+                  style={{ flex: 1.1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: aceso === x.endereco ? "#BFDBFE" : "#DBEAFE", borderRadius: 10, paddingVertical: 8, paddingHorizontal: 4 }}>
+                  <Icone nome="map-marker" tam={18} c="#1D4ED8" />
+                  <Text style={{ fontSize: 13, fontWeight: "700", color: cor.navy }}>{x.endereco}</Text>
+                </Pressable>
+              : <Text style={[s.rotulo, { flex: 1.1, textAlign: "center" }]}>Sem endereço</Text>}
             <View style={{ flex: 1, alignItems: "center", gap: 6 }}>
               <View style={{ alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: cor.verdeClaro, borderRadius: 8, padding: 6 }}>
                 <Icone nome="cube-outline" tam={16} c={cor.verde} />

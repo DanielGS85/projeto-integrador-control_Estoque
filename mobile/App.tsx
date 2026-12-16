@@ -10,6 +10,8 @@ import { Localizar } from "./src/telas/Localizar.tsx";
 import { Painel } from "./src/telas/Painel.tsx";
 import { Cadastro } from "./src/telas/Cadastro.tsx";
 import { Suporte } from "./src/telas/Suporte.tsx";
+import { API_ATIVA } from "./src/api.ts";
+import { sincronizarBanco } from "./src/loja.ts";
 
 type Tela = "menu" | "cadastro" | "entrada" | "devolucao" | "saida" | "itens" | "analise" | "suporte";
 const MENU: { id: Tela; titulo: string; sub: string; icone: NomeIcone; fundo: string; c: string }[] = [
@@ -23,13 +25,39 @@ const MENU: { id: Tela; titulo: string; sub: string; icone: NomeIcone; fundo: st
 
 export default function App() {
   const [tela, setTela] = useState<Tela>("menu");
+  const [banco, setBanco] = useState<"carregando" | "pronto" | "erro">(API_ATIVA ? "carregando" : "pronto");
+  const [erroBanco, setErroBanco] = useState("");
   const voltar = () => setTela("menu");
+  const conectar = () => {
+    setBanco("carregando"); setErroBanco("");
+    void sincronizarBanco().then(() => setBanco("pronto")).catch((e) => {
+      setErroBanco(e instanceof Error ? e.message : String(e)); setBanco("erro");
+    });
+  };
 
   // Botão "voltar" físico/gesto do Android: volta ao menu; no menu, sai do app.
   useEffect(() => {
     const h = BackHandler.addEventListener("hardwareBackPress", () => { if (tela === "menu") return false; setTela("menu"); return true; });
     return () => h.remove();
   }, [tela]);
+  useEffect(() => { if (API_ATIVA) conectar(); }, []);
+
+  if (API_ATIVA && banco !== "pronto") {
+    return (
+      <SafeAreaProvider>
+        <StatusBar style="light" backgroundColor={cor.navy} />
+        <View style={[s.tela, { alignItems: "center", justifyContent: "center", padding: 24 }]}>
+          <Text style={{ color: cor.navy, fontSize: 22, fontWeight: "700", textAlign: "center" }}>
+            {banco === "carregando" ? "Conectando ao estoque..." : "Não foi possível carregar o estoque"}
+          </Text>
+          {!!erroBanco && <Text style={{ color: cor.vermelho, textAlign: "center" }}>{erroBanco}</Text>}
+          {banco === "erro" && <Pressable onPress={conectar} style={{ backgroundColor: cor.navy, padding: 14, borderRadius: 10 }}>
+            <Text style={{ color: "#fff", fontWeight: "700" }}>Tentar novamente</Text>
+          </Pressable>}
+        </View>
+      </SafeAreaProvider>
+    );
+  }
 
   return (
     <SafeAreaProvider>

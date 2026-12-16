@@ -9,12 +9,12 @@ Equipe: Daniel, João, Luis Felipe, Gustavo e Pedro Pais · SENAI, Técnico em D
 ## Estado atual (10/12)
 | Parte | Estado |
 |---|---|
-| Curva ABC e endereçamento (`src/lib`) | feito, com testes (`npm test`: 33 testes passando) |
-| App Expo (`mobile/`): cadastro, entrada, saída, devolução, itens, análise e suporte | feito; usa **dados de demonstração em memória**, que se perdem ao fechar o app. Roda no Expo Go e no navegador |
+| Curva ABC e endereçamento (`src/lib`) | feito, com testes (`npm test`) |
+| App Expo (`mobile/`): cadastro, entrada, saída, devolução, itens, análise e suporte | conecta à API/Supabase quando `EXPO_PUBLIC_API_URL` está configurada; sem ela, usa a base local de demonstração |
 | Web e API Next.js (`web/`) | feitas; rodando local ligadas ao Supabase (`/api/saude` com `"banco": true`) |
-| Banco Supabase | **criado e populado em 10/12** (schema, seed e migração da web): 6 locais, 10 endereços, 20 itens, 8 saldos, 2 requisições |
+| Banco Supabase | scripts preparados para dez produtos, saldos iniciais e duas requisições; aplique `supabase/migracao-estoque-demo.sql` no banco existente para carregar essa base |
 | Publicação na Vercel | publicada em https://projeto-integrador-yvtw.vercel.app; variáveis importadas, **falta o Redeploy** para elas valerem |
-| Integração app → API → banco | **pendente**: o app só chama a API para a luz |
+| Integração app → API → banco | API do app carrega e persiste cadastro, entrada, saída, devolução e consulta; configure a URL da API no Expo |
 | Maquete física | estante de MDF montada: 3 prateleiras, uma fita WS2812B de 60 LEDs em serpentina (14 visíveis por prateleira) |
 | Firmware ESP32 | ajustado à maquete (8 posições com LED); **testado no Wokwi** (teste da maquete e conexão MQTT); falta o teste na bancada |
 | Luz ponta a ponta (web → MQTT → Wokwi) | **pendente**: a rede da escola bloqueia MQTT (ver "Rede"); testar pela Vercel ou pelo roteador do celular |
@@ -35,7 +35,7 @@ cd mobile
 npm install
 npx expo start
 ```
-Leia o QR code com o Expo Go, com celular e computador na mesma rede. Para a luz sair pela API, copie `mobile/.env.example` para `mobile/.env` e ajuste `EXPO_PUBLIC_API_URL`. Sem essa variável, o app roda em modo demonstração.
+Leia o QR code com o Expo Go, com celular e computador na mesma rede. Para usar o banco, copie `mobile/.env.example` para `mobile/.env` e ajuste `EXPO_PUBLIC_API_URL` para a API local ou o domínio da Vercel. Sem essa variável, o app roda em modo demonstração local.
 
 **Web e API:**
 ```bash
@@ -52,6 +52,7 @@ Confira em http://localhost:3000/api/saude: deve responder `"ok": true, "banco":
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | URL do projeto Supabase usado pela implantação | Supabase → Project Settings → API |
 | `SUPABASE_SERVICE_ROLE_KEY` | chave `sb_secret_...` (**secreta**, só no servidor) | Supabase → Project Settings → API Keys → Secret keys |
+| `SUPPORT_RESET_TOKEN` | token longo que autoriza apagar e restaurar os dados de demonstração | defina um segredo aleatório e cadastre também na Vercel |
 | `MQTT_URL` | `mqtt://broker.emqx.io:1883` | mesmo broker do firmware |
 | `MQTT_TOPIC_BASE` | `noite/kemia` | |
 
@@ -59,23 +60,23 @@ Nunca coloque a chave secreta no app mobile nem no GitHub. A chave `sb_publishab
 
 **Criar outro banco Supabase com dados de demonstração:**
 1. No Supabase, crie um projeto novo e aguarde o banco ficar disponível.
-2. No **SQL Editor**, execute o conteúdo completo destes arquivos, um por vez e nesta ordem: `supabase/schema.sql`, `supabase/seed.sql` e `supabase/migracao-web.sql`.
-3. O seed insere os 20 produtos fictícios, locais e endereços. A migração web acrescenta saldos e duas requisições de demonstração. Para um projeto novo, **não** rode `supabase/migracao-maquete.sql`: o seed atual já usa os endereços da maquete atual.
+2. No **SQL Editor**, execute o conteúdo completo destes arquivos, um por vez e nesta ordem: `supabase/schema.sql`, `supabase/seed.sql`, `supabase/migracao-web.sql` e `supabase/migracao-estoque-demo.sql`.
+3. A base contém dez produtos, incluindo cimento, tinta e argamassa, mais saldos e duas requisições. Para atualizar um banco Kemia existente com os dados antigos, execute apenas `supabase/migracao-estoque-demo.sql`; ele substitui cadastros e movimentos pela base de demonstração.
 4. Em **Project Settings → API**, copie a URL do projeto e a chave secreta de servidor (service role). Não compartilhe nem salve essa chave no GitHub.
-5. Na Vercel, configure `NEXT_PUBLIC_SUPABASE_URL` com a URL do projeto novo e `SUPABASE_SERVICE_ROLE_KEY` com a chave secreta dele; configure também `MQTT_URL` e `MQTT_TOPIC_BASE` conforme a tabela acima.
+5. Na Vercel, configure `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPPORT_RESET_TOKEN`, `MQTT_URL` e `MQTT_TOPIC_BASE`. Nunca coloque as chaves ou o token no repositório ou no app.
 6. Faça um deploy novo e abra `https://SEU-NOVO-PROJETO.vercel.app/api/saude`. O esperado é `"ok": true`, `"banco": true` e `"locais": 6`.
 
 Os scripts foram testados num Postgres 18 local antes de ir para o Supabase. Eles criam dados fictícios para demonstração; não rode `schema.sql` e `seed.sql` novamente num banco já inicializado. O plano Free do Supabase pode pausar projetos após inatividade.
 
 **Publicação (Vercel):** o projeto usa a pasta `web` como raiz. Ao criar outro projeto na Vercel, importe este repositório, selecione `web` como **Root Directory**, adicione as variáveis de ambiente do banco novo e faça o deploy. Depois que a Vercel gerar o domínio, substitua `SEU-NOVO-PROJETO.vercel.app` acima pelo link real e registre-o aqui. O link atual é https://projeto-integrador-yvtw.vercel.app. Depois de criar ou mudar variáveis, faça um deploy novo em **Deployments → ⋯ → Redeploy**. Passos detalhados em [`web/README.md`](web/README.md).
 
-O app mobile usa dados de demonstração em memória e roda pelo Expo Go sem banco, mas esses dados se perdem ao fechar o app. A Vercel publica a web/API em `web/`; para testar as operações da web, ela precisa do Supabase configurado e populado pelos scripts acima.
+O app mobile usa o Supabase pela API quando `EXPO_PUBLIC_API_URL` aponta para a Vercel. Sem a variável, ele usa apenas a base local de demonstração.
 
 **Firmware:** abra `firmware/kemia_led/kemia_led.ino` na Arduino IDE ou no Wokwi (bibliotecas PubSubClient, ArduinoJson e Adafruit NeoPixel). No Wokwi, use o `diagram.json` da mesma pasta (fita de 60 LEDs) e a rede `Wokwi-GUEST`. Na bancada, preencha o Wi-Fi (não envie a senha ao GitHub) e troque `WIFI_CANAL` para 0. O broker (`MQTT_HOST`) tem que ser o mesmo do `MQTT_URL` da API.
 
 ## Demonstração
 
-**Produtos (app):** os 20 itens do Anexo A já vêm cadastrados (dados mocados de `data/anexoA.json`); não é preciso cadastrar nada para testar Entrada e Saída. Etiquetas com código de barras dos 20 em `docs/etiquetas-produtos.html`.
+**Produtos (app):** a base inclui dez itens, entre eles saco de cimento, lata de tinta e saco de argamassa. O catálogo geral e a busca ficam em **Itens do Estoque**; Cadastro fica apenas para novos materiais.
 
 **Luz, testando de baixo para cima** (cada passo isola uma camada):
 1. **Firmware:** rode no Wokwi. As 8 posições acendem em azul uma a uma, e o Serial mostra `canal N = endereço (LEDs x a y da fita)` e depois `[MQTT] conectado, assinando noite/kemia/endereco/+/cmd`.
@@ -109,7 +110,7 @@ nível 1   [  C2-A-01-1   ]··[   C2-A-02-1   ]          canais 6, 7     (LEDs 
 - Ligação: DIN da fita no GPIO 5 com resistor de 330 Ω em série; GND do ESP32 e da fita em comum; capacitor de 1000 µF entre +5V e GND na entrada da fita. Com brilho 120 e poucas posições acesas, a USB do ESP32 dá conta; para acender tudo, use fonte 5 V de 3 A.
 - Etiquetas: um QR com o código do endereço (ex.: `C1-A-02-2`) colado em cada posição, e um QR com o código MT em cada caixinha de item.
 
-**Regras de negócio:** depois de mudar `mobile/src/almox.ts` ou `src/lib`, rode `npm run sync:web`. Hoje `npm run check:web` acusa diferença: a separação com quantidade parcial (M5) existe no app e ainda não foi copiada para a web.
+**Regras de negócio:** depois de mudar `mobile/src/almox.ts` ou `src/lib`, rode `npm.cmd run sync:web` no PowerShell e `npm.cmd run check:web` para confirmar a cópia da API. A saída parcial (M5) agora também é persistida no banco.
 
 ## Estrutura
 - `docs/00-analise-e-plano.md`: análise, pontos a confirmar, cronograma, testes por regra de negócio
@@ -142,11 +143,14 @@ Toda mudança em relação ao guia, como o professor pediu. Nenhuma foi aprovada
 | M2 | "Item não localizado" registra, abre a contagem do endereço e fecha a requisição como "não concluída" | UC06, RN09 | pendente | |
 | M3 | Devolução parcial aceita; sem requisição de origem vira "devolução pendente" | UC07, RN10 | pendente | |
 | M4 | Luz sem confirmação em 5 min: LED apaga e tarefa fica "não concluída" | RN12 | pendente | |
-| M5 | Separação aceita retirar menos que o pedido (de 1 até o indicado); por enquanto só no app, falta levar à API | UC06 | pendente | |
+| M5 | Separação aceita retirar menos que o pedido (de 1 até o indicado), com baixa persistida pela API | UC06 | pendente | |
 | M6 | Payload MQTT leva o `canal` do LED | Arquitetura | pendente | |
 | M7 | Maquete com 8 endereços com LED (estante de 3 níveis, refeita em 10/12); `FAB-A-01-1` e `PAT-A-01-1` sem LED | Maquete | pendente | |
 
 ## Pendências de confirmação
 - **Com o PCP** (roteiro em [`docs/validacao-pcp.md`](docs/validacao-pcp.md)): 13 perguntas, os 5 critérios do fluxo principal (padrão de endereço, tipos de armazenagem, guarda, separação, devolução), locais dos contêineres, indicador oficial (68% x 25%) e as mudanças M1 a M7.
 - **Com o professor:** data (15 ou 16/12) e se a pré-banca (resumo, pitch, banner, SAGA) vale para a turma da noite.
-- **Técnicas:** Redeploy na Vercel com as variáveis; teste da luz ponta a ponta (Vercel → broker → Wokwi/ESP32); ESP32 real na maquete (ordem dos trechos e lado da saída conferidos pelo teste ao ligar); ligar o app à API (hoje só a luz passa por ela); levar M5 para a web; script para voltar os dados de demonstração antes da apresentação; teste cronometrado (10 separações sem LED x 10 com LED).
+- **Técnicas:** aplicar a migração de dez itens no Supabase; Redeploy na Vercel com as variáveis; apontar `EXPO_PUBLIC_API_URL` para a Vercel; validar entrada, saída, restauração e luz ponta a ponta.
+
+
+bd-pw ProjetoKemiaEstoque

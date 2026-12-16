@@ -3,7 +3,7 @@
 //   acao "confirmar"       -> {enderecoLido, itemLido}: dupla leitura (RN06), baixa o saldo e registra a saída com a requisição (RN09)
 //   acao "nao_localizado"  -> RN09: pula o passo, abre contagem do endereço e conta no indicador
 //   acao "expirar"         -> RN12: 5 min sem confirmação, apaga o LED e marca como não concluída
-import { ErroEntrada, corpo, executar, idDe, rota, texto } from "@/lib/api";
+import { ErroEntrada, corpo, executar, idDe, numero, rota, texto } from "@/lib/api";
 import { ErroRegra } from "@/lib/almox";
 import type { Contexto } from "@/lib/repo";
 
@@ -25,7 +25,8 @@ export const POST = rota(async (req: Request, { params }: { params: Promise<{ id
       case "confirmar": {
         const enderecoLido = texto(c, "enderecoLido").toUpperCase(), itemLido = texto(c, "itemLido").toUpperCase();
         ctx.lido = enderecoLido !== passo.endereco ? enderecoLido : itemLido;     // o que foi lido errado
-        a.confirmarPasso(id, passo, enderecoLido, itemLido); return { passo };
+        const quantidade = c.quantidade === undefined ? passo.quantidade : numero(c, "quantidade", { inteiro: true });
+        a.confirmarPasso(id, passo, enderecoLido, itemLido, quantidade); return { passo };
       }
       case "nao_localizado": a.naoLocalizado(id, passo.reqItem, passo.endereco || undefined); return { passo };
       case "expirar": a.expirar(id, passo.endereco); return { passo };

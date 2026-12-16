@@ -16,10 +16,12 @@ Confira `http://localhost:3000/api/saude`: deve responder `{"ok":true,"banco":tr
 1. Crie um projeto no Supabase e espere o banco ficar disponível.
 2. No **SQL Editor**, execute o conteúdo de cada arquivo inteiro, nesta ordem:
    - `supabase/schema.sql` (tabelas e regras do banco)
-   - `supabase/seed.sql` (dados fictícios: 20 produtos, locais e endereços)
+   - `supabase/seed.sql` (10 produtos de demonstração, locais e endereços)
    - `supabase/migracao-web.sql` (segurança RLS, saldos iniciais e duas requisições de demonstração)
-3. Use esses scripts apenas num projeto vazio. O seed já inclui os endereços atuais da maquete; não rode `supabase/migracao-maquete.sql` num banco novo.
-4. Em **Project Settings → API**, copie a Project URL e a chave secreta de servidor (service role/secret key).
+   - `supabase/migracao-estoque-demo.sql` (função de restauração e carga dos dez produtos)
+3. Use schema, seed e migração web apenas num projeto vazio. Para um banco Kemia existente com os dados antigos, execute apenas `migracao-estoque-demo.sql`: ela substitui os itens, saldos e movimentos pela base de demonstração de dez produtos. A restauração apaga operações e itens cadastrados depois.
+4. O catálogo contém cimento (saco de 50 kg), argamassa (saco de 20 kg), tinta (lata de 3,6 L) e sete itens do Anexo A.
+5. Em **Project Settings → API**, copie a Project URL e a chave secreta de servidor (service role/secret key).
 
 ## Publicar na Vercel usando esse banco
 1. Em vercel.com, escolha **Add New → Project** e importe o repositório.
@@ -27,13 +29,16 @@ Confira `http://localhost:3000/api/saude`: deve responder `{"ok":true,"banco":tr
 3. Em **Environment Variables**, configure:
    - `NEXT_PUBLIC_SUPABASE_URL`: Project URL do novo Supabase.
    - `SUPABASE_SERVICE_ROLE_KEY`: chave secreta do novo Supabase. Mantenha-a apenas no servidor; não use a chave publishable/anon.
+   - `SUPPORT_RESET_TOKEN`: token aleatório longo para autorizar Suporte → Restaurar.
    - `MQTT_URL` e `MQTT_TOPIC_BASE`: valores mostrados em `web/.env.example` (MQTT é para a função de luz).
 4. Faça o deploy. Depois, use o domínio que a Vercel gerar e teste `https://SEU-PROJETO.vercel.app/api/saude`; a resposta deve incluir `{"ok":true,"banco":true,"locais":6}`.
 5. Cadastre o domínio gerado no README principal como link da nova publicação. O domínio só fica conhecido depois de criar o projeto e concluir o primeiro deploy.
 
 Depois de criar ou mudar variáveis, faça um novo deploy para elas entrarem em vigor. Nunca coloque a chave secreta no GitHub, no app mobile ou em documentação.
 
-No app mobile, aponte `EXPO_PUBLIC_API_URL=https://SEU-PROJETO.vercel.app` (em `mobile/.env`) para a luz sair pela API.
+No app mobile, aponte `EXPO_PUBLIC_API_URL=https://SEU-PROJETO.vercel.app` (em `mobile/.env`) para carregar e gravar o estoque pela API. Sem essa variável, o Expo usa os dados locais de demonstração.
+O endpoint de restauração exige `SUPPORT_RESET_TOKEN`; o operador o informa na tela Suporte. Não coloque esse token no app nem no Git.
+As entradas permitem informar vários volumes, com até 100 unidades em cada volume; o saldo no banco é mantido em unidades físicas.
 
 ## MQTT na Vercel
 Função serverless não mantém conexão aberta: cada operação conecta, publica e desconecta. Se `mqtt://` (TCP) for bloqueado,
@@ -44,6 +49,7 @@ Tópico: `noite/kemia/endereco/{codigo}/cmd`, payload `{"cor","modo","timeout_s"
 | Rota | O que faz | Regras |
 |---|---|---|
 | `GET /api/saude` | API, banco e variáveis | |
+| `GET /api/app` | snapshot do estoque para o app Expo | |
 | `GET/POST /api/itens` | lista com curva ABC e saldo; cadastra item e recalcula a curva | RN02, RN03, RN04, RN05 |
 | `GET /api/enderecos` | endereços e item guardado em cada um | RN01, RN07 |
 | `POST /api/guarda/plano` | sugere endereço(s) e acende o LED azul | RN02, RN03, RN07, RN08 |
@@ -54,6 +60,7 @@ Tópico: `noite/kemia/endereco/{codigo}/cmd`, payload `{"cor","modo","timeout_s"
 | `POST /api/devolucao` | `acao`: plano, guardar, pendente | RN10, RN06 |
 | `POST /api/luz` | publica comando de luz (usado pelo app) | |
 | `GET /api/indicadores` | números do painel | |
+| `POST /api/restaurar` | repõe dez produtos e os saldos iniciais; requer token de suporte | |
 
 Erro de regra volta como **422** `{"erro","rn"}`; entrada inválida **400**; falha interna **500**. Dá para testar no Postman com esses status.
 O cabeçalho opcional `x-usuario` (a matrícula, digitada no topo da web) vira o `usuario` do movimento.

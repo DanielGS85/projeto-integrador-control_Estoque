@@ -48,5 +48,5 @@ Pronto: o Kemia Estoque abre no celular.
 
 ## Para testar
 
-- Os 20 produtos já vêm cadastrados. Imprima as etiquetas em `docs/etiquetas-produtos.html` ou aponte a câmera para a tela do PC.
+- A base de demonstração conectada tem dez produtos. Sem API configurada, o Expo usa os dez itens locais de demonstração.
 - Para voltar os dados ao início, use **Suporte → Resetar sistema**.

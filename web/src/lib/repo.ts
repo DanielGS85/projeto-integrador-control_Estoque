@@ -33,9 +33,9 @@ function assinatura(r: Requisicao) {
 }
 
 export async function carregar(db: Db, agora: () => number = Date.now): Promise<Estado> {
-  const [itens, enderecos, saldos, reqs, reqItens, devolucoes, pendentes, erradas, naoLoc, anexo, contagens] = await Promise.all([
+  const [itens, enderecos, saldos, reqs, reqItens, movimentos, pendentes, erradas, naoLoc, anexo, contagens] = await Promise.all([
     db.select("item"), db.select("endereco", { ativo: true }), db.select("saldo"), db.select("requisicao"),
-    db.select("requisicao_item"), db.select("movimento", { tipo: "devolucao" }), db.select("devolucao_pendente"),
+    db.select("requisicao_item"), db.select("movimento"), db.select("devolucao_pendente"),
     db.select("leitura_errada"), db.select("nao_localizado"), db.select("anexo_a1"), db.select("contagem", { saldo_contado: null }),
   ]);
 
@@ -52,7 +52,7 @@ export async function carregar(db: Db, agora: () => number = Date.now): Promise<
     codigo: i.codigo, descricao: i.descricao, local: a1.get(i.codigo)?.local_origem ?? "",
     erp: num(a1.get(i.codigo)?.saldo_erp), fisico: num(a1.get(i.codigo)?.saldo_fisico),
     consumo: num(i.consumo_anual), valor: num(i.valor_unitario), req: num(i.requisicoes_ano),
-    tipo: i.tipo_armazenagem, unidade: i.unidade ?? undefined,
+    tipo: i.tipo_armazenagem, unidade: i.unidade ?? undefined, pesoKg: i.peso_kg == null ? undefined : num(i.peso_kg),
   }));
   const defsEndereco: EnderecoDef[] = enderecos.map((e) => ({
     codigo: e.codigo, tipo: e.tipo, capacidade: num(e.capacidade), distanciaSaidaM: num(e.distancia_saida_m),
@@ -74,10 +74,13 @@ export async function carregar(db: Db, agora: () => number = Date.now): Promise<
       item: ids.codigoPorItem.get(x.item_id)!, quantidade: num(x.quantidade), separada: num(x.quantidade_separada), pulado: !!x.pulado,
     })),
   }));
-  almox.movimentos = devolucoes.map((m) => ({
-    tipo: "devolucao", item: ids.codigoPorItem.get(m.item_id)!, endereco: ids.codigoPorEndereco.get(m.endereco_id) ?? "",
-    quantidade: num(m.quantidade), requisicaoId: m.requisicao_id ?? undefined, em: ms(m.ocorrido_em) ?? 0,
-  }));
+  almox.movimentos = movimentos.flatMap((m): Almox["movimentos"] => {
+    if (m.tipo !== "entrada" && m.tipo !== "saida" && m.tipo !== "devolucao" && m.tipo !== "ajuste") return [];
+    return [{
+      tipo: m.tipo, item: ids.codigoPorItem.get(m.item_id)!, endereco: ids.codigoPorEndereco.get(m.endereco_id) ?? "",
+      quantidade: num(m.quantidade), requisicaoId: m.requisicao_id ?? undefined, em: ms(m.ocorrido_em) ?? 0,
+    }];
+  });
   almox.pendentes = pendentes.map((p) => ({ item: ids.codigoPorItem.get(p.item_id)!, quantidade: num(p.quantidade), em: ms(p.em) ?? 0 }));
   almox.contagensAbertas = contagens.map((c) => ids.codigoPorEndereco.get(c.endereco_id) ?? "").filter(Boolean);
   almox.leiturasErradas = erradas.length;
@@ -107,7 +110,7 @@ export async function salvar(db: Db, est: Estado, usuario: string, ctx: Contexto
       const [nova] = await db.insert("item", [{
         codigo: it.codigo, descricao: it.descricao, unidade: it.unidade ?? null, tipo_armazenagem: it.tipo,
         valor_unitario: it.valor, consumo_anual: it.consumo, requisicoes_ano: it.req,
-        classe_giro: it.classeGiro, classe_valor: it.classeValor,
+        classe_giro: it.classeGiro, classe_valor: it.classeValor, peso_kg: it.pesoKg ?? null,
       }]);
       ids.itemPorCodigo.set(it.codigo, nova.id); ids.codigoPorItem.set(nova.id, it.codigo);
     } else if (base.classes.get(it.codigo) !== it.classeGiro + it.classeValor) {

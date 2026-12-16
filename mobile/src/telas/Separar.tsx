@@ -5,6 +5,8 @@ import { Alerta, Botao, Cabecalho, Icone, LED, Selo, cor, pl, s } from "../ui.ts
 import { Scanner } from "../Scanner.tsx";
 import { ErroRegra, type Passo } from "../almox.ts";
 import { parseEndereco } from "../../../src/lib/endereco.ts";
+import { API_ATIVA, chamarApi } from "../api.ts";
+import { sincronizarBanco } from "../loja.ts";
 
 const CINCO_MIN = 5 * 60 * 1000;   // RN12
 
@@ -39,23 +41,40 @@ export function Separar({ voltar }: { voltar: () => void }) {
 
   const limpar = () => { setSel(null); setQtd("0"); setEndLido(""); setItemLido(""); setDigitado(""); setDica(null); setCam(false); setLed("apagado"); setErro(null); setBuscaConfirmada(""); };
 
-  const selecionar = (codigo: string) => {
+  const selecionar = async (codigo: string) => {
     setAviso(null);
     const achou = reqDoItem(codigo);
     if (!achou) { setErro(new ErroRegra("RN09", `${codigo} não está em nenhuma requisição aberta: não há saída avulsa.`)); return; }
     const fila = a.saldos.filter((x) => x.item === codigo && x.quantidade > 0).sort((x, y) => x.entradaEm - y.entradaEm);   // FIFO
     if (fila.length === 0) { setErro(new ErroRegra("RN09", `${codigo} sem saldo endereçado.`)); return; }
-    const passo: Passo = { reqItem: achou.ri, endereco: fila[0].endereco, quantidade: Math.min(achou.ri.quantidade - achou.ri.separada, fila[0].quantidade) };
-    a.iniciarPasso(achou.r.id, passo);
-    setSel({ reqId: achou.r.id, passo }); setQtd(String(passo.quantidade)); setEndLido(""); setItemLido(""); setCam(false); setLed("azul"); setErro(null);
+    try {
+      if (API_ATIVA) {
+        await chamarApi(`/api/requisicoes/${achou.r.id}/separar`, { acao: "iniciar" });
+        await sincronizarBanco();
+      } else {
+        const passo: Passo = { reqItem: achou.ri, endereco: fila[0].endereco, quantidade: Math.min(achou.ri.quantidade - achou.ri.separada, fila[0].quantidade) };
+        a.iniciarPasso(achou.r.id, passo);
+      }
+      const passo = a.proximoPasso(achou.r.id);
+      if (!passo) throw new ErroRegra("REQ", "Não há mais itens pendentes nesta requisição.");
+      setSel({ reqId: achou.r.id, passo }); setQtd(String(passo.quantidade)); setEndLido(""); setItemLido(""); setCam(false); setLed("azul"); setErro(null);
+    } catch (e) { setErro(e); }
   };
 
   // RN12: 5 min sem confirmação -> LED apaga e a tarefa fica "não concluída".
   useEffect(() => {
     if (!sel) return;
     const t = setTimeout(() => {
-      a.expirar(sel.reqId, sel.passo.endereco); limpar();
-      setErro(new ErroRegra("RN12", "5 min sem confirmação: LED apagado e tarefa não concluída."));
+      void (async () => {
+        try {
+          if (API_ATIVA) {
+            await chamarApi(`/api/requisicoes/${sel.reqId}/separar`, { acao: "expirar" });
+            await sincronizarBanco();
+          } else a.expirar(sel.reqId, sel.passo.endereco);
+          limpar();
+          setErro(new ErroRegra("RN12", "5 min sem confirmação: LED apagado e tarefa não concluída."));
+        } catch (e) { setErro(e); }
+      })();
     }, CINCO_MIN);
     return () => clearTimeout(t);
   }, [sel]);
@@ -70,7 +89,7 @@ export function Separar({ voltar }: { voltar: () => void }) {
   };
 
   // Dupla leitura (RN06): primeiro a etiqueta do endereço, depois a do produto.
-  const ler = (lido: string) => {
+  const ler = async (lido: string) => {
     if (!sel) return;
     const { reqId, passo } = sel;
     const c = oficial(lido, !endLido ? a.enderecos.keys() : a.itens.keys());
@@ -82,10 +101,16 @@ export function Separar({ voltar }: { voltar: () => void }) {
     }
     try {
       if (!endLido) {
-        if (c !== passo.endereco) a.confirmarPasso(reqId, passo, c, "");   // lança RN06, conta o erro e acende vermelho
+        if (c !== passo.endereco) {
+          if (API_ATIVA) await chamarApi(`/api/requisicoes/${reqId}/separar`, { acao: "confirmar", enderecoLido: c, itemLido: passo.reqItem.item });
+          else a.confirmarPasso(reqId, passo, c, "");
+        }
         setEndLido(c); setErro(null);
       } else {
-        if (c !== passo.reqItem.item) a.confirmarPasso(reqId, passo, endLido, c);   // lança RN06 (item errado)
+        if (c !== passo.reqItem.item) {
+          if (API_ATIVA) await chamarApi(`/api/requisicoes/${reqId}/separar`, { acao: "confirmar", enderecoLido: endLido, itemLido: c });
+          else a.confirmarPasso(reqId, passo, endLido, c);
+        }
         setItemLido(c); setCam(false); setErro(null);
       }
       setLed("azul");
@@ -99,13 +124,16 @@ export function Separar({ voltar }: { voltar: () => void }) {
     ler(c); setDigitado("");
   };
 
-  const confirmar = () => {
+  const confirmar = async () => {
     if (!sel) return;
     const { reqId, passo } = sel;
     const n = Number(qtd);
     try {
       if (!Number.isInteger(n) || n < 1 || n > passo.quantidade) throw new ErroRegra("QTD", `Escolha uma quantidade de 1 a ${passo.quantidade}.`);
-      a.confirmarPasso(reqId, passo, endLido, itemLido, n);
+      if (API_ATIVA) {
+        await chamarApi(`/api/requisicoes/${reqId}/separar`, { acao: "confirmar", enderecoLido: endLido, itemLido, quantidade: n });
+        await sincronizarBanco();
+      } else a.confirmarPasso(reqId, passo, endLido, itemLido, n);
       setFim({ item: passo.reqItem.item, quantidade: n, endereco: passo.endereco, reqId }); limpar();
     } catch (e) { setErro(e); }
   };
@@ -254,9 +282,15 @@ export function Separar({ voltar }: { voltar: () => void }) {
           <Pressable onPress={confirmar} disabled={!pronto} accessibilityRole="button" style={[st.btn, { backgroundColor: "#15803D", opacity: pronto ? 1 : 0.45 }]}>
             <Icone nome="check-bold" tam={30} c="#fff" /><Text style={[st.btnTx, { color: "#fff" }]}>CONFIRMAR SAÍDA</Text>
           </Pressable>
-          <Botao texto="Item não localizado" tipo="perigo" onPress={() => {
-            a.naoLocalizado(sel.reqId, passo.reqItem, passo.endereco); limpar();
-            setAviso(`RN09 · ${it.codigo} marcado como não localizado: contagem de ${passo.endereco} aberta e a requisição #${sel.reqId} fica "não concluída".`);
+          <Botao texto="Item não localizado" tipo="perigo" onPress={async () => {
+            try {
+              if (API_ATIVA) {
+                await chamarApi(`/api/requisicoes/${sel.reqId}/separar`, { acao: "nao_localizado" });
+                await sincronizarBanco();
+              } else a.naoLocalizado(sel.reqId, passo.reqItem, passo.endereco);
+              limpar();
+              setAviso(`RN09 · ${it.codigo} marcado como não localizado: contagem de ${passo.endereco} aberta e a requisição #${sel.reqId} fica "não concluída".`);
+            } catch (e) { setErro(e); }
           }} />
         </ScrollView>
       </View>

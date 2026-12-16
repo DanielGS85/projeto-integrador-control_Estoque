@@ -43,13 +43,14 @@ alter table anexo_a1 enable row level security;
 alter table devolucao_pendente enable row level security;
 alter table nao_localizado enable row level security;
 
--- 6) Dados de demonstração para a web: saldo inicial endereçado e duas requisições (iguais aos do app).
+-- 6) Dados iniciais dos dez produtos: saldo endereçado e requisições de demonstração.
 insert into saldo (item_id, endereco_id, quantidade, entrada_em)
 select i.id, e.id, v.qtd, now() - (v.horas || ' hours')::interval
 from (values
-  ('MT-0115','C1-A-02-2',258,72), ('MT-0115','C1-A-02-3',40,10), ('MT-0263','C1-A-01-2',400,50),
-  ('MT-0271','C1-A-01-3',162,40), ('MT-0101','C2-A-01-1',104,30), ('MT-0161','C2-A-02-1',188,20),
-  ('MT-0134','FAB-A-01-1',8,15),  ('MT-0190','PAT-A-01-1',1045,12)
+  ('MT-0301','FAB-A-01-1',2,48), ('MT-0302','FAB-A-02-1',2,44), ('MT-0288','C1-A-01-3',1,40),
+  ('MT-0115','C1-A-02-3',2,36), ('MT-0177','C1-A-03-3',1,32), ('MT-0263','C1-A-01-2',10,28),
+  ('MT-0250','C1-A-02-2',1,24), ('MT-0101','C2-A-01-1',1,20), ('MT-0161','C2-A-02-1',2,16),
+  ('MT-0190','PAT-A-01-1',1,12)
 ) as v(item, endereco, qtd, horas)
 join item i on i.codigo = v.item
 join endereco e on e.codigo = v.endereco
@@ -59,11 +60,11 @@ do $$
 declare r1 int; r2 int;
 begin
   if not exists (select 1 from requisicao) then
-    insert into requisicao (obra) values ('ETE Nova Friburgo') returning id into r1;
+    insert into requisicao (obra) values ('Obra Demonstração - Centro') returning id into r1;
     insert into requisicao_item (requisicao_id, item_id, quantidade)
-      select r1, id, q from (values ('MT-0115',270),('MT-0263',100),('MT-0101',10),('MT-0134',2)) v(c,q) join item on codigo = c;
-    insert into requisicao (obra) values ('ETE Petrópolis') returning id into r2;
+      select r1, id, q from (values ('MT-0301',1),('MT-0288',1)) v(c,q) join item on codigo = c;
+    insert into requisicao (obra) values ('Obra Demonstração - Norte') returning id into r2;
     insert into requisicao_item (requisicao_id, item_id, quantidade)
-      select r2, id, q from (values ('MT-0271',30),('MT-0161',20)) v(c,q) join item on codigo = c;
+      select r2, id, q from (values ('MT-0302',1),('MT-0115',1)) v(c,q) join item on codigo = c;
   end if;
 end $$;

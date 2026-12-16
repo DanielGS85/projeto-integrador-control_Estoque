@@ -105,21 +105,35 @@ export class Almox {
   planoGuarda(codigoItem: string, quantidade: number): { endereco: string; disponivel: number; destinada: number }[] {
     const it = this.item(codigoItem);
     if (quantidade <= 0) return [];
-    let lista: Endereco[] = [...this.enderecos.values()].map((e) => ({
-      codigo: e.codigo, tipo: e.tipo, capacidade: e.capacidade, distanciaSaidaM: e.distanciaSaidaM, nivel: e.nivel,
-      livre: !this.saldoEm(e.codigo),                     // RN07: um único item por endereço
-    }));
-    const inteiro = sugerirEndereco({ tipo: it.tipo, classeGiro: it.classeGiro, quantidade }, lista);
-    if (inteiro) return [{ endereco: inteiro.codigo, disponivel: inteiro.capacidade, destinada: quantidade }];
+    const mesmoItem = new Set(this.saldos.filter((s) => s.item === it.codigo && s.quantidade > 0).map((s) => s.endereco));
+    const enderecos = [...this.enderecos.values()].map((e) => {
+      const saldo = this.saldoEm(e.codigo);
+      return {
+        codigo: e.codigo, tipo: e.tipo, capacidade: e.capacidade - (saldo?.quantidade ?? 0),
+        distanciaSaidaM: e.distanciaSaidaM, nivel: e.nivel,
+        livre: !saldo || saldo.item === it.codigo,
+      };
+    });
     const plano: { endereco: string; disponivel: number; destinada: number }[] = [];
     let resto = quantidade;
+    let candidatos = enderecos.filter((e) => mesmoItem.has(e.codigo) && e.capacidade > 0);
+    while (resto > 0 && candidatos.length > 0) {
+      const e = sugerirEndereco({ tipo: it.tipo, classeGiro: it.classeGiro, quantidade: 1 }, candidatos);
+      if (!e) break;
+      const destinada = Math.min(resto, e.capacidade);
+      plano.push({ endereco: e.codigo, disponivel: e.capacidade, destinada });
+      resto -= destinada;
+      candidatos = candidatos.filter((x) => x.codigo !== e.codigo);
+    }
+
+    candidatos = enderecos.filter((e) => !mesmoItem.has(e.codigo) && e.livre);
     while (resto > 0) {
-      const e = sugerirEndereco({ tipo: it.tipo, classeGiro: it.classeGiro, quantidade: 1 }, lista);
+      const e = sugerirEndereco({ tipo: it.tipo, classeGiro: it.classeGiro, quantidade: 1 }, candidatos);
       if (!e) throw new ErroRegra("RN08", `Faltam ${resto} un sem endereço livre e compatível. Chame o gestor.`);
       const destinada = Math.min(resto, e.capacidade);
       plano.push({ endereco: e.codigo, disponivel: e.capacidade, destinada });
       resto -= destinada;
-      lista = lista.map((x) => (x.codigo === e.codigo ? { ...x, livre: false } : x));
+      candidatos = candidatos.filter((x) => x.codigo !== e.codigo);
     }
     return plano;
   }
@@ -169,7 +183,7 @@ export class Almox {
     this.mudou();
   }
 
-  confirmarPasso(reqId: number, p: Passo, enderecoLido: string, itemLido: string) {
+  confirmarPasso(reqId: number, p: Passo, enderecoLido: string, itemLido: string, quantidade = p.quantidade) {
     const lido = enderecoLido.trim().toUpperCase();
     if (lido !== p.endereco) {
       this.leiturasErradas++; this.luzPara(p.endereco, "vermelho", "piscar", 300); this.mudou();
@@ -179,10 +193,14 @@ export class Almox {
       this.leiturasErradas++; this.luzPara(p.endereco, "vermelho", "piscar", 300); this.mudou();
       throw new ErroRegra("RN06", `Item lido (${itemLido.trim().toUpperCase()}) não é o pedido (${p.reqItem.item}).`);
     }
+    if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > p.quantidade) {
+      throw new ErroRegra("QTD", `Escolha uma quantidade inteira de 1 a ${p.quantidade}.`);
+    }
     const s = this.saldoEm(p.endereco)!;
-    s.quantidade -= p.quantidade;
-    p.reqItem.separada += p.quantidade;
-    this.movimentos.push({ tipo: "saida", item: p.reqItem.item, endereco: p.endereco, quantidade: p.quantidade, requisicaoId: reqId, em: this.agora() });  // RN09: toda saída tem requisição
+    if (s.quantidade < quantidade) throw new ErroRegra("RN09", `Saldo insuficiente em ${p.endereco}.`);
+    s.quantidade -= quantidade;
+    p.reqItem.separada += quantidade;
+    this.movimentos.push({ tipo: "saida", item: p.reqItem.item, endereco: p.endereco, quantidade, requisicaoId: reqId, em: this.agora() });  // RN09: toda saída tem requisição
     this.luzPara(p.endereco, "verde", "fixo");
     this.fecharSePronta(reqId); this.mudou();
   }

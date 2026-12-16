@@ -61,3 +61,7 @@ export function supabaseDb(): Db {
     },
   };
 }
+
+export async function restaurarDemo(): Promise<void> {
+  checar(await supabase().rpc("restaurar_estoque_demo"), "rpc restaurar_estoque_demo");
+}

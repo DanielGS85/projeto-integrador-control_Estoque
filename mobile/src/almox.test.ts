@@ -41,6 +41,14 @@ test("guarda feliz: sugere, confirma, saldo sobe e LED fica verde", () => {
   assert.equal(luz.at(-1)?.cor, "verde");
 });
 
+test("RN07: entrada do mesmo item reutiliza a capacidade livre do endereço já ocupado", () => {
+  const { a } = novo();
+  const plano = a.planoGuarda("MT-0115", 10);
+  assert.equal(plano.length, 1);
+  assert.ok(["C1-A-02-2", "C1-A-02-3"].includes(plano[0].endereco));
+  assert.equal(plano[0].destinada, 10);
+});
+
 test("RN07 FIFO: separação sai primeiro do endereço com entrada mais antiga", () => {
   const { a } = novo();
   const p = a.proximoPasso(1)!;
@@ -51,6 +59,16 @@ test("RN07 FIFO: separação sai primeiro do endereço com entrada mais antiga",
   const p2 = a.proximoPasso(1)!;
   assert.equal(p2.endereco, "C1-A-02-3");   // faltavam 12, vêm do mais novo
   assert.equal(p2.quantidade, 12);
+});
+
+test("M5: saída parcial reduz o saldo e mantém o restante pendente na requisição", () => {
+  const { a } = novo();
+  const p = a.proximoPasso(1)!;
+  a.confirmarPasso(1, p, p.endereco, p.reqItem.item, 2);
+  assert.equal(a.saldoTotal(p.reqItem.item), 296);
+  assert.equal(a.req(1).itens[0].separada, 2);
+  assert.equal(a.proximoPasso(1)!.quantidade, 256);
+  assert.throws(() => a.confirmarPasso(1, a.proximoPasso(1)!, p.endereco, p.reqItem.item, 257), regra("QTD"));
 });
 
 test("RN06 na separação: item errado é barrado", () => {

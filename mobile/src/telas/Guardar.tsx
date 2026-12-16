@@ -5,6 +5,8 @@ import { Alerta, Botao, Cabecalho, Card, CodigoBarras, Icone, LED, Secao, Selo, 
 import { Scanner } from "../Scanner.tsx";
 import { ErroRegra } from "../almox.ts";
 import { parseEndereco } from "../../../src/lib/endereco.ts";
+import { API_ATIVA, chamarApi } from "../api.ts";
+import { sincronizarBanco } from "../loja.ts";
 
 // Entrada de produtos (UC04): bipa o item -> quantidade recebida -> endereço recomendado (LED azul) -> bipa o endereço.
 // Se a quantidade não cabe em um endereço, o plano divide e mostra o "Próximo Endereço" (RN08).
@@ -20,9 +22,15 @@ export function Guardar({ voltar, devolucao }: { voltar: () => void; devolucao?:
   const [fim, setFim] = useState<string | null>(null);
   const [led, setLed] = useState("azul");
   const [enderecoDigitado, setEnderecoDigitado] = useState("");
+  const [confirmando, setConfirmando] = useState(false);
 
   const it = item ? a.item(item) : null;
   const total = (Math.floor(Number(vol)) || 0) * (Math.floor(Number(und)) || 0);
+  const alterarUnidadesPorVolume = (valor: string) => {
+    if (!valor) { setUnd(""); return; }
+    const n = Math.floor(Number(valor.replace(/\D/g, "")));
+    setUnd(String(Math.min(100, n)));
+  };
   const calc = useMemo(() => {
     if (!it || total <= 0) return { plano: [] as ReturnType<typeof a.planoGuarda>, erro: null as unknown };
     try { return { plano: a.planoGuarda(it.codigo, total), erro: null as unknown }; } catch (e) { return { plano: [], erro: e }; }
@@ -49,14 +57,33 @@ export function Guardar({ voltar, devolucao }: { voltar: () => void; devolucao?:
     setEnderecoDigitado("");
   };
 
-  const lerEndereco = (c: string) => {
-    if (!it || !atual) return;
+  const lerEndereco = async (c: string) => {
+    if (!it || !atual || confirmando) return;
+    setConfirmando(true);
     try {
-      a.guardar({ item: it.codigo, quantidade: atual.destinada, indicado: atual.endereco, lido: c, tipo: devolucao ? "devolucao" : "entrada", requisicaoId: devolucao?.reqId });
+      if (API_ATIVA) {
+        if (devolucao) {
+          await chamarApi("/api/devolucao", {
+            acao: "guardar", requisicaoId: devolucao.reqId, item: it.codigo, quantidade: atual.destinada,
+            indicado: atual.endereco, lido: c,
+          });
+        } else {
+          await chamarApi("/api/guarda", {
+            item: it.codigo, quantidade: atual.destinada, indicado: atual.endereco, lido: c,
+            unidadesPorVolume: Math.floor(Number(und)),
+          });
+        }
+        await sincronizarBanco();
+      } else {
+        a.guardar({ item: it.codigo, quantidade: atual.destinada, indicado: atual.endereco, lido: c, tipo: devolucao ? "devolucao" : "entrada", requisicaoId: devolucao?.reqId });
+      }
       setCam(false); setErro(null); setLed("verde");
       if (!fixo) setFixo(plano);
       if (feitas + 1 >= plano.length) setFim(`${total} ${pl(un, total)} de ${it.codigo} guardados.`); else setFeitas(feitas + 1);
-    } catch (e) { if (e instanceof ErroRegra && e.rn === "RN06") setLed("vermelho"); setErro(e); }
+    } catch (e) {
+      if ((e instanceof ErroRegra && e.rn === "RN06") || (e instanceof Error && e.message.includes("RN06"))) setLed("vermelho");
+      setErro(e);
+    } finally { setConfirmando(false); }
   };
 
   const end = atual ? parseEndereco(atual.endereco) : null;
@@ -98,7 +125,7 @@ export function Guardar({ voltar, devolucao }: { voltar: () => void; devolucao?:
             <Secao icone="cube-outline" titulo="Quantidade Recebida" fundo="#F8FAFC">
               <View style={s.linha}>
                 <View style={{ flex: 1 }}><Text style={s.rotulo}>Quantidade de volumes</Text><TextInput style={campo} value={vol} onChangeText={setVol} keyboardType="number-pad" editable={!trava} /></View>
-                <View style={{ flex: 1 }}><Text style={s.rotulo}>Unidades por volume</Text><TextInput style={campo} value={und} onChangeText={setUnd} keyboardType="number-pad" editable={!trava} /></View>
+                <View style={{ flex: 1 }}><Text style={s.rotulo}>Unidades por volume (máx. 100)</Text><TextInput style={campo} value={und} onChangeText={alterarUnidadesPorVolume} keyboardType="number-pad" editable={!trava} /></View>
               </View>
               <View style={s.linha}>
                 <View style={[mini, { flex: 1 }]}><Icone nome="package-variant" tam={30} c={cor.suave} /><View><Text style={s.rotulo}>Quantidade total recebida</Text><Text style={s.titulo}>{total} {pl(un, total)}</Text></View></View>

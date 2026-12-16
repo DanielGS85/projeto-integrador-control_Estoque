@@ -101,6 +101,18 @@ test("RN07 FIFO entre requisições HTTP separadas: cada passo recarrega o banco
   assert.equal(saidas.length, 1); assert.equal(saidas[0].requisicao_id, 1);          // RN09
 });
 
+test("M5: saída parcial atualiza saldo, movimento e quantidade separada no banco", async () => {
+  const db = await banco();
+  await operar(db, "1", (a) => {
+    const passo = a.proximoPasso(1)!;
+    a.iniciarPasso(1, passo);
+    a.confirmarPasso(1, passo, passo.endereco, passo.reqItem.item, 2);
+  });
+  assert.equal(await saldoDe(db, "MT-0115"), 296);
+  assert.equal(db.tabela("movimento").at(-1)!.quantidade, 2);
+  assert.equal(db.tabela("requisicao_item").find((i) => i.requisicao_id === 1)!.quantidade_separada, 2);
+});
+
 test("RN06 na separação: item errado é barrado e contado", async () => {
   const db = await banco();
   await assert.rejects(operar(db, "1", (a) => { const p = a.proximoPasso(1)!; return a.confirmarPasso(1, p, p.endereco, "MT-0263"); }, { lido: "MT-0263" }), regra("RN06"));

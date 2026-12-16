@@ -18,6 +18,7 @@ export const POST = rota(async (req: Request) => {
     codigo: texto(c, "codigo"), descricao: typeof c.descricao === "string" ? c.descricao : "", local: "",
     erp: 0, fisico: 0, consumo: numero(c, "consumo"), valor: numero(c, "valor"), req: numero(c, "req", { inteiro: true }),
     tipo: tipo as TipoArmazenagem, unidade: typeof c.unidade === "string" && c.unidade.trim() ? c.unidade.trim() : "un",
+    pesoKg: c.pesoKg === undefined || c.pesoKg === null || c.pesoKg === "" ? undefined : numero(c, "pesoKg"),
   }));
   return Response.json({ item: resultado }, { status: 201 });
 });
